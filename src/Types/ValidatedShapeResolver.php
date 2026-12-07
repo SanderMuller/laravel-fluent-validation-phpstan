@@ -17,11 +17,20 @@ use PHPStan\Type\Type;
  * expands the validated data, a numeric-string key becomes an int key, and a
  * spread or computed key hides the shape — each makes the whole array
  * unresolvable so the declared `array<string, mixed>` stays in place. A value
- * whose chain cannot be read keeps its key as `mixed` and optional.
+ * is read as a fluent chain, or else as a plain rule string or a list of rule
+ * strings and rule objects; a value that is neither keeps its key as `mixed`
+ * and optional.
+ *
+ * Plain rules must be read too: an extension such as calebdw/phpstan-laravel
+ * also types `validated()`, PHPStan unions the results, and an optional key
+ * here would make that extension's required key optional as well.
  */
 final readonly class ValidatedShapeResolver
 {
-    public function __construct(private RuleChainReader $chainReader) {}
+    public function __construct(
+        private RuleChainReader $chainReader,
+        private StringRuleReader $stringRuleReader,
+    ) {}
 
     public function resolve(Array_ $rules, Scope $scope): ?Type
     {
@@ -40,7 +49,8 @@ final readonly class ValidatedShapeResolver
             }
 
             $seen[$key] = true;
-            $chain = $this->chainReader->read($item->value, $scope);
+            $chain = $this->chainReader->read($item->value, $scope)
+                ?? $this->stringRuleReader->read($item->value, $scope);
 
             $builder->setOffsetValueType(
                 new ConstantStringType($key),

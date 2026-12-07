@@ -2,6 +2,7 @@
 
 namespace SanderMuller\LaravelFluentValidationPhpstan\Tests\Types\stubs;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\ExcludeIf;
 use Illuminate\Validation\Rules\Password;
@@ -87,13 +88,12 @@ function ruleSetFromUnreadable(array $data, StringRuleHolder $holder): void
         'raw' => FluentRule::string()->required()->rule('nullable'),
         'date' => FluentRule::date()->required(),
         'variable' => $holder->rule,
-        'pipe' => 'required|string',
         'closure' => FluentRule::string(...),
         'closureHop' => FluentRule::string()->required(...),
         'name' => FluentRule::string()->required(),
     ])->validate($data);
 
-    assertType('array{raw: non-empty-string, date: mixed, variable?: mixed, pipe?: mixed, closure?: mixed, closureHop?: mixed, name: non-empty-string}', $validated);
+    assertType('array{raw: non-empty-string, date: mixed, variable?: mixed, closure?: mixed, closureHop?: mixed, name: non-empty-string}', $validated);
 }
 
 /**
@@ -112,6 +112,7 @@ function ruleSetFromSchemaBuilder(array $data, FluentSchema $rules): void
 /**
  * `required()` keeps a key present even when its value cannot be read, and a
  * `rule()` that only adds a constraint keeps both presence and type.
+ * Laravel treats an upper-case `REQUIRED` as no presence rule.
  *
  * @param  array<string, mixed>  $data
  */
@@ -126,9 +127,11 @@ function ruleSetFromRequiredPresence(array $data): void
         'nativeHop' => FluentRule::string()->required()->dump(),
         'ruleRequired' => FluentRule::integer()->rule('required'),
         'ruleNullable' => FluentRule::string()->rule('nullable'),
+        'ruleUpperRequired' => FluentRule::string()->rule('REQUIRED'),
+        'ruleStudlyRequired' => FluentRule::string()->rule(' Required '),
     ])->validate($data);
 
-    assertType('array{role: mixed, password: non-empty-string, closure: non-empty-string, stringRule: non-empty-string, arrayRule: float|int|numeric-string, nativeHop: mixed, ruleRequired: float|int|numeric-string, ruleNullable?: string|null}', $validated);
+    assertType('array{role: mixed, password: non-empty-string, closure: non-empty-string, stringRule: non-empty-string, arrayRule: float|int|numeric-string, nativeHop: mixed, ruleRequired: float|int|numeric-string, ruleNullable?: string|null, ruleUpperRequired?: string, ruleStudlyRequired: non-empty-string}', $validated);
 }
 
 /**
@@ -157,6 +160,114 @@ function ruleSetFromPresenceRules(array $data, bool $flag): void
     ])->validate($data);
 
     assertType('array{excludeIf?: non-empty-string, requiredIf?: string, sometimes?: non-empty-string, excludeString?: non-empty-string, when?: mixed, whenHop?: mixed, unknownBaseWhen?: mixed, dynamicRule?: mixed, spacedPipe?: non-empty-string, subclassedExclude?: non-empty-string, tupleSometimes?: non-empty-string, excludeIfBool?: non-empty-string, macro?: mixed, typedMacro?: mixed}', $validated);
+}
+
+/**
+ * A plain rule string or a list of rule strings reads like a fluent chain:
+ * Laravel's presence rules decide the key, and one type rule types the value.
+ * Laravel treats an upper-case `REQUIRED` as no presence rule, so its key
+ * stays optional.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromStringRules(array $data): void
+{
+    $validated = RuleSet::from([
+        'string' => 'required|string|max:255',
+        'count' => 'required|integer',
+        'strict' => 'required|numeric|integer:strict',
+        'alias' => 'required|int',
+        'active' => 'required|boolean',
+        'optional' => 'string',
+        'nullable' => 'nullable|integer',
+        'present' => 'present|string',
+        'accepted' => 'accepted',
+        'declined' => 'declined',
+        'list' => ['required', 'string', 'regex:/a|b/'],
+        'constant' => StringRuleConstants::RULE,
+        'caseAndSpacing' => ' Required | STRING ',
+        'upperRequired' => 'REQUIRED|string',
+        'upperPresent' => 'PRESENT|string',
+        'upperAccepted' => 'ACCEPTED',
+        'conflicting' => 'required|string|integer',
+        'unknownRule' => 'required|string|custom_rule:x',
+        'emptyToken' => 'required||string',
+    ])->validate($data);
+
+    assertType("array{string: non-empty-string, count: float|int|numeric-string, strict: int, alias: float|int|numeric-string, active: 0|1|'0'|'1'|bool, optional?: string, nullable?: float|int|string|null, present: string, accepted: mixed, declined: mixed, list: non-empty-string, constant: non-empty-string, caseAndSpacing: non-empty-string, upperRequired?: string, upperPresent?: string, upperAccepted?: mixed, conflicting: mixed, unknownRule: non-empty-string, emptyToken: non-empty-string}", $validated);
+}
+
+/**
+ * A rule that can leave the key out makes it optional, whatever its spelling.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromConditionalStringRules(array $data): void
+{
+    $validated = RuleSet::from([
+        'sometimes' => 'sometimes|required|string',
+        'requiredIf' => 'required_if:type,x|string',
+        'camelRequiredIf' => 'requiredIf:type,x|string',
+        'excludeIf' => 'required|string|exclude_if:type,x',
+        'camelExclude' => 'required|excludeIf:type,x',
+        'presentIf' => 'present_if:type,x|string',
+        'filled' => 'filled|string',
+        'missing' => 'missing',
+        'prohibited' => 'prohibited',
+        'listSometimes' => ['sometimes', 'required', 'string'],
+        'acceptedIf' => 'accepted_if:type,x',
+    ])->validate($data);
+
+    assertType('array{sometimes?: non-empty-string, requiredIf?: string, camelRequiredIf?: string, excludeIf?: non-empty-string, camelExclude?: mixed, presentIf?: string, filled?: string, missing?: mixed, prohibited?: mixed, listSometimes?: non-empty-string, acceptedIf?: mixed}', $validated);
+}
+
+/**
+ * A value that is not one certain rule string or a literal list of them stays
+ * unreadable, and so does a list item with a `|`, which Laravel does not split.
+ * A fluent rule or a `Rule::when()` in a list can hide a presence rule.
+ *
+ * @param  array<string, mixed>  $data
+ * @param  list<string>  $rules
+ */
+function ruleSetFromUnreadableStringRules(array $data, bool $flag, string $rule, array $rules, ValidationRule $interfaceRule): void
+{
+    $validated = RuleSet::from([
+        'ternary' => $flag ? 'required|string' : 'nullable|string',
+        'variable' => $rule,
+        'listPipe' => ['required|string'],
+        'listFluent' => ['required', FluentRule::string()->sometimes()],
+        'listWhen' => ['required', Rule::when($flag, ['sometimes'])],
+        'listInterface' => ['required', $interfaceRule],
+        'listSpread' => ['required', ...$rules],
+    ])->validate($data);
+
+    assertType('array{ternary?: mixed, variable?: mixed, listPipe?: mixed, listFluent?: mixed, listWhen?: mixed, listInterface?: mixed, listSpread?: mixed}', $validated);
+}
+
+/**
+ * A rule object in a list only narrows the value, unless it is one of
+ * Laravel's presence rules, which can leave the key out.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromRuleObjectLists(array $data, bool $flag): void
+{
+    $validated = RuleSet::from([
+        'in' => ['required', Rule::in(['a', 'b'])],
+        'typedIn' => ['required', 'string', Rule::in(['a'])],
+        'password' => ['required', 'string', Password::default()],
+        'closure' => ['required', 'string', static fn (string $attribute, mixed $value, \Closure $fail): null => null],
+        'excludeIf' => ['required', 'string', Rule::excludeIf($flag)],
+        'requiredIf' => [Rule::requiredIf($flag), 'string'],
+        'subclassedExclude' => ['required', 'string', new AppExcludeIf($flag)],
+    ])->validate($data);
+
+    assertType('array{in: mixed, typedIn: non-empty-string, password: non-empty-string, closure: non-empty-string, excludeIf?: non-empty-string, requiredIf?: string, subclassedExclude?: non-empty-string}', $validated);
+}
+
+final class StringRuleConstants
+{
+    public const string RULE = 'required|string';
 }
 
 final class AppExcludeIf extends ExcludeIf {}

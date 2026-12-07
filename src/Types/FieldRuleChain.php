@@ -35,6 +35,7 @@ final readonly class FieldRuleChain
      * @param  bool  $strictInteger  `integer:strict`, which only accepts a PHP `int`
      * @param  bool  $required  a plain `required()`, which rejects null and blank strings whenever the key is validated
      * @param  bool  $conditional  a modifier that can leave the key out of `validated()` even alongside `required()`
+     * @param  bool  $present  a plain `present` rule, which keeps the key but lets a blank string through
      */
     public function __construct(
         private ?string $base,
@@ -42,11 +43,12 @@ final readonly class FieldRuleChain
         private bool $required,
         private bool $nullable,
         private bool $conditional,
+        private bool $present = false,
     ) {}
 
     public function isOptional(): bool
     {
-        return ! $this->required || $this->conditional;
+        return ! $this->required && ! $this->present || $this->conditional;
     }
 
     /**

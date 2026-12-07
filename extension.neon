@@ -53,6 +53,10 @@ services:
     -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\RuleChainReader
     -
+        class: SanderMuller\LaravelFluentValidationPhpstan\Types\RuleStringCollector
+    -
+        class: SanderMuller\LaravelFluentValidationPhpstan\Types\StringRuleReader
+    -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\ValidatedShapeResolver
     -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\RuleSetFromReturnTypeExtension

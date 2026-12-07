@@ -5,6 +5,7 @@ namespace SanderMuller\LaravelFluentValidationPhpstan\Tests\Types\stubs;
 use Illuminate\Contracts\Validation\Factory;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use SanderMuller\FluentValidation\FluentRule;
 use SanderMuller\FluentValidation\FluentSchema;
 use SanderMuller\FluentValidation\HasFluentRules;
@@ -100,6 +101,34 @@ function resolvedRequests(
     assertType('array{title: non-empty-string}', $inherited->validated());
     assertType('array{slug: non-empty-string}', $prepared->validated());
     assertType('array{}', $noSchema->validated());
+}
+
+/**
+ * A rules array that mixes fluent chains and plain rule strings keeps every
+ * key it can read. calebdw/phpstan-laravel types `'required|string'` as a
+ * required key too, so the union of both extensions keeps it required.
+ */
+final class MixedRulesRequest extends FormRequest
+{
+    use HasFluentRules;
+
+    public function rules(): array
+    {
+        return [
+            'name' => FluentRule::string()->required(),
+            'note' => FluentRule::string(),
+            'plain' => 'required|string',
+            'list' => ['nullable', 'integer'],
+            'role' => ['required', 'string', Rule::in(['owner'])],
+            'excluded' => ['required', 'string', Rule::excludeIf(true)],
+        ];
+    }
+}
+
+function mixedRules(MixedRulesRequest $request): void
+{
+    assertType('array{name: non-empty-string, note?: string, plain: non-empty-string, list?: float|int|string|null, role: non-empty-string, excluded?: non-empty-string}', $request->validated());
+    assertType('non-empty-string', $request->validated('plain'));
 }
 
 final class PassedValidationRequest extends FormRequest

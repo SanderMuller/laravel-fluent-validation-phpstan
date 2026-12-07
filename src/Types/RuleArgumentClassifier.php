@@ -72,31 +72,38 @@ final readonly class RuleArgumentClassifier
         $effects = [];
 
         foreach (explode('|', $rules) as $rule) {
-            $effects[] = $this->classifyRuleName(strtolower(trim(explode(':', $rule, 2)[0])));
+            $effects[] = $this->classifyRuleName(trim(explode(':', $rule, 2)[0]));
         }
 
         return $effects;
     }
 
+    /**
+     * Laravel only treats `required` as a presence rule when `Str::studly()`
+     * turns its name into `Required`, so `REQUIRED` is a plain constraint. The
+     * other names match in any case, because a wrong match there only widens
+     * the type.
+     */
     private function classifyRuleName(string $name): ModifierEffect
     {
-        if ($name === 'required') {
-            return ModifierEffect::Required;
-        }
+        $lowerName = strtolower($name);
 
-        if ($name === 'nullable') {
-            return ModifierEffect::Nullable;
-        }
-
-        return $this->startsWithAny($name, self::CONDITIONAL_RULE_PREFIXES)
-            ? ModifierEffect::Conditional
-            : ModifierEffect::Constraint;
+        return match (true) {
+            ucfirst($name) === 'Required' => ModifierEffect::Required,
+            $lowerName === 'nullable' => ModifierEffect::Nullable,
+            $this->startsWithAny($lowerName, self::CONDITIONAL_RULE_PREFIXES) => ModifierEffect::Conditional,
+            default => ModifierEffect::Constraint,
+        };
     }
 
     /**
+     * Classifies a rule object: a closure or plain rule is a constraint, a
+     * Laravel presence rule is conditional, and a rule that expands into
+     * arbitrary rules is unreadable.
+     *
      * @return list<ModifierEffect>|null
      */
-    private function classifyObject(Type $type): ?array
+    public function classifyObject(Type $type): ?array
     {
         if ((new ObjectType(Closure::class))->isSuperTypeOf($type)->yes()) {
             return [ModifierEffect::Constraint];
