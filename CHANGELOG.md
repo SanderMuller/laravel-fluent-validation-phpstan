@@ -2,6 +2,22 @@
 
 All notable changes to `laravel-fluent-validation-phpstan` will be documented in this file.
 
+## 0.5.2 - 2026-12-07
+
+<!-- verified-sha: c0072cb0f0f94beca0ef7d9f559215084df5eb8f -->
+### Fixed
+
+- `validated()` and `RuleSet::from()` shapes now read plain Laravel rules, such as `'required|string'` or `['required', 'string', Rule::in(['a', 'b'])]`. Before, such a key was always an optional `mixed`. [calebdw/phpstan-laravel](https://github.com/calebdw/phpstan-laravel) also types `FormRequest::validated()`, and PHPStan unions the results of both extensions, so a key it typed as required became optional and reading it reported `offsetAccess.notFound`.
+  
+  `required`, `accepted` and `declined` keep the key present, `present` keeps it but lets a blank string through, and the conditional presence rules make it optional. One `string`, `integer`, `numeric` or `boolean` rule types the value the way the fluent bases do. A fluent rule or a `Rule::when()` inside a list still makes the key an optional `mixed`.
+  
+- `rule('REQUIRED')` no longer marks a key as required. Laravel only treats `required` as a presence rule in the spelling it maps to `Required`, so an upper-case `REQUIRED` lets an absent key through.
+  
+
+Keys that were `mixed` are now typed, so PHPStan may report new, correct errors where code relied on `mixed`.
+
+**Full Changelog**: https://github.com/SanderMuller/laravel-fluent-validation-phpstan/compare/0.5.1...0.5.2
+
 ## 0.5.1 - 2026-11-19
 
 <!-- verified-sha: 4c2f6ce3e846b03b2205e2aa4963626f21d5947f -->
@@ -46,9 +62,12 @@ All notable changes to `laravel-fluent-validation-phpstan` will be documented in
   $request->validated('title');        // non-empty-string
   $request->validated('duration', 0);  // float|int|string
   
+  
   ```
   - `validated('key', $default)` adds the default's type for an optional key, and returns the default's type for a key the rules don't declare.
+    
   - Laravel's `mixed` stays in place for:
+    
     - a non-final class, because a subclass can change its rules;
     - a class that declares both `schema()` and `rules()`;
     - a `passedValidation()`, `validated()`, `validator()`, `createDefaultValidator()` or `getValidatorInstance()` override;
@@ -56,6 +75,7 @@ All notable changes to `laravel-fluent-validation-phpstan` will be documented in
     - a dotted key, or a default that may be a `Closure`.
     
   - `prepareForValidation()` is fine, because the rules still decide the shape.
+    
   
   Requests that read `validated()` may see new, correct errors. An optional key reads as `T|null` even after a `$request->has('key')` guard, so pass a default or make the rule `required()`.
   
@@ -93,6 +113,7 @@ All notable changes to `laravel-fluent-validation-phpstan` will be documented in
   ])->validate($payload);
   
   // array{id: float|int|numeric-string, title?: string|null}
+  
   
   
   
@@ -135,6 +156,7 @@ Cannot call method merge() on array<string, mixed>|SanderMuller\FluentValidation
 Generator expects value type array{SanderMuller\FluentValidation\RuleSet, string},
 array{array<string, mixed>|SanderMuller\FluentValidation\RuleSet, 'delete_interactions'} given.
   [identifier=generator.valueType]
+
 
 
 
@@ -190,12 +212,14 @@ composer require --dev sandermuller/laravel-fluent-validation-phpstan
 
 
 
+
 ```
 With [`phpstan/extension-installer`](https://github.com/phpstan/extension-installer) the rule auto-registers. Otherwise include the extension manually:
 
 ```neon
 includes:
     - vendor/sandermuller/laravel-fluent-validation-phpstan/extension.neon
+
 
 
 
