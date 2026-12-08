@@ -61,8 +61,6 @@ Keys that were `mixed` are now typed, so PHPStan may report new, correct errors 
   $request->validated();               // array{title: non-empty-string, duration?: float|int|string}
   $request->validated('title');        // non-empty-string
   $request->validated('duration', 0);  // float|int|string
-  
-  
   ```
   - `validated('key', $default)` adds the default's type for an optional key, and returns the default's type for a key the rules don't declare.
     
@@ -113,10 +111,6 @@ Keys that were `mixed` are now typed, so PHPStan may report new, correct errors 
   ])->validate($payload);
   
   // array{id: float|int|numeric-string, title?: string|null}
-  
-  
-  
-  
   ```
   `validated()` never casts, so each type is the set of raw inputs the chain lets through:
   
@@ -156,11 +150,6 @@ Cannot call method merge() on array<string, mixed>|SanderMuller\FluentValidation
 Generator expects value type array{SanderMuller\FluentValidation\RuleSet, string},
 array{array<string, mixed>|SanderMuller\FluentValidation\RuleSet, 'delete_interactions'} given.
   [identifier=generator.valueType]
-
-
-
-
-
 ```
 Two shapes hit it: a subclass extending its parent through `parent::rules()->merge([...])`, and test data providers yielding `$request->rules()` into a provider typed `array{RuleSet}`. Both are correct code, and the error count grows with each request converted to `schema()`.
 
@@ -208,22 +197,12 @@ CI matrix: 17 cells (`PHP {8.2, 8.3, 8.4} × Laravel {^11.0, ^12.0, ^13.0} × st
 
 ```bash
 composer require --dev sandermuller/laravel-fluent-validation-phpstan
-
-
-
-
-
 ```
 With [`phpstan/extension-installer`](https://github.com/phpstan/extension-installer) the rule auto-registers. Otherwise include the extension manually:
 
 ```neon
 includes:
     - vendor/sandermuller/laravel-fluent-validation-phpstan/extension.neon
-
-
-
-
-
 ```
 ## What's Changed
 
