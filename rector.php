@@ -1,8 +1,6 @@
 <?php declare(strict_types=1);
 
 use Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector;
-use Rector\CodeQuality\Rector\If_\ExplicitBoolCompareRector;
-use Rector\CodingStyle\Rector\Encapsed\EncapsedStringsToSprintfRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
@@ -24,8 +22,6 @@ return RectorConfig::configure()
         // Adds a @see pointing at the test class; tests are dist-excluded, so the
         // import it introduces is unresolvable in a consumer's vendor dir.
         AddSeeTestAnnotationRector::class,
-        EncapsedStringsToSprintfRector::class,
-        ExplicitBoolCompareRector::class,
         InlineArrayReturnAssignRector::class,
         NullToStrictStringFuncCallArgRector::class,
         PrivatizeFinalClassMethodRector::class,
