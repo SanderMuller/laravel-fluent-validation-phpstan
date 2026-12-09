@@ -27,7 +27,7 @@
     ],
     "minimum-stability": "stable",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "phpstan/phpstan": "^2.1.8"
     },
     "require-dev": {
@@ -42,7 +42,7 @@
         "phpstan/phpstan-strict-rules": "^2.0",
         "phpunit/phpunit": "^11.5.3 || ^12.5.22",
         "rector/rector": "^2.9",
-        "sandermuller/boost-skills": "^1.9",
+        "sandermuller/boost-skills": "^2.70",
         "sandermuller/laravel-fluent-validation": "^1.33.0",
         "sandermuller/package-boost-php": "^1.0",
         "spaze/phpstan-disallowed-calls": "^4.10",

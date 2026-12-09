@@ -34,7 +34,5 @@ phpstan.neon
 .cursor/commands/
 .cursor/skills/
 .github/prompts/
-.junie/commands/
-.junie/skills/
-.kiro/skills/
+/.config/boost.local.json
 # <<< boost (managed) <<<

@@ -27,7 +27,7 @@ Companion packages:
 
 ## Dependencies
 
-- **PHP**: ^8.3
+- **PHP**: ^8.4
 - **PHPStan**: ^2.1.8
 - `sandermuller/laravel-fluent-validation`: `^1.19` (dev-only; consumers supply their own installed version)
 

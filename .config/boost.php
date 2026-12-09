@@ -10,8 +10,6 @@ return BoostConfig::configure()
         Agent::CLAUDE_CODE,
         Agent::COPILOT,
         Agent::CURSOR,
-        Agent::JUNIE,
-        Agent::KIRO,
     ])
     ->withAllowedVendors([
         'sandermuller/boost-skills',
