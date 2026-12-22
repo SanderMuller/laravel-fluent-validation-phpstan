@@ -17,16 +17,16 @@ use SanderMuller\FluentValidation\Rules\ArrayRule;
 final readonly class FactoryInspector
 {
     /** @var class-string<ArrayRule> */
-    private const ARRAY_RULE_CLASS = ArrayRule::class;
+    private const string ARRAY_RULE_CLASS = ArrayRule::class;
 
     /** @var class-string<FluentRule> */
-    private const FLUENT_RULE_CLASS = FluentRule::class;
+    private const string FLUENT_RULE_CLASS = FluentRule::class;
 
     /** @var array<string, true> */
-    private const ARRAY_FACTORIES = ['array' => true, 'list' => true];
+    private const array ARRAY_FACTORIES = ['array' => true, 'list' => true];
 
     /** @var array<string, true> */
-    private const LIST_FACTORIES = ['list' => true];
+    private const array LIST_FACTORIES = ['list' => true];
 
     /**
      * Returns true when the AST node is a literal FluentRule factory call or a

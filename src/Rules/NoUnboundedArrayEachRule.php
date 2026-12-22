@@ -21,8 +21,7 @@ final readonly class NoUnboundedArrayEachRule implements Rule
 {
     use ChecksNamespace;
 
-    /** @var string */
-    private const IDENTIFIER = 'sandermuller.fluentValidation.noUnboundedArrayEach';
+    private const string IDENTIFIER = 'sandermuller.fluentValidation.noUnboundedArrayEach';
 
     /**
      * @param  list<string>  $namespaces

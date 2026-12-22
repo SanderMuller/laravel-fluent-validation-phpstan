@@ -12,18 +12,18 @@ use PhpParser\NodeVisitorAbstract;
 
 final class FluentValidationChainVisitor extends NodeVisitorAbstract
 {
-    public const CHAIN_ATTR = 'fluentValidation.chain';
+    public const string CHAIN_ATTR = 'fluentValidation.chain';
 
-    public const CHAIN_ROOT_ATTR = 'fluentValidation.chainRoot';
+    public const string CHAIN_ROOT_ATTR = 'fluentValidation.chainRoot';
 
-    public const RULE_ARGS_ATTR = 'fluentValidation.ruleArgs';
+    public const string RULE_ARGS_ATTR = 'fluentValidation.ruleArgs';
 
     /**
      * The innermost MethodCall of a chain whose root is not a static call or a
      * `new`: `$rules->array()` in `$rules->array()->each(...)`, where the root
      * is the `$rules` variable. Only set in that case.
      */
-    public const CHAIN_SEED_ATTR = 'fluentValidation.chainSeed';
+    public const string CHAIN_SEED_ATTR = 'fluentValidation.chainSeed';
 
     /**
      * Set on every non-outermost MethodCall in a chain so that `enterNode` can
@@ -34,7 +34,7 @@ final class FluentValidationChainVisitor extends NodeVisitorAbstract
      * during `annotateChain`, which is always called before PHP-Parser descends
      * into the inner nodes (parent-before-children traversal order).
      */
-    private const INNER_ATTR = 'fluentValidation.inner';
+    private const string INNER_ATTR = 'fluentValidation.inner';
 
     public function enterNode(Node $node): ?Node
     {

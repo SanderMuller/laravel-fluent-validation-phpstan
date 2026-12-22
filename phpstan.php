@@ -6,7 +6,6 @@ return Preset::package()
     ->withExcludePaths(['tests/*/stubs/*'])
     ->withParameters([
         'cognitive_complexity' => ['class' => 20, 'function' => 10],
-        'type_coverage' => ['declare' => 100, 'constant' => 0],
         'type_perfect' => ['narrow_param' => false, 'no_mixed' => true],
     ])
     ->withIgnoredError(identifier: 'ternary.condNotBoolean', reportUnmatched: false)

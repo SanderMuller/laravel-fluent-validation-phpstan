@@ -14,8 +14,7 @@ use SanderMuller\LaravelFluentValidationPhpstan\Rules\Support\KeysInspector;
  */
 final class NoUnboundedArrayEachRuleTest extends RuleTestCase
 {
-    /** @var string */
-    private const EXPECTED_MESSAGE = '`FluentRule::array()->each(...)` (or `FluentRule::list()->each(...)`) has no upper bound. Unbounded arrays combined with per-item rules (e.g. `exists`, closures) can generate large query counts on big payloads. Add `->max(N)`, `->between(N, M)`, `->exactly(N)`, or constrain keys via `FluentRule::array([...])`.';
+    private const string EXPECTED_MESSAGE = '`FluentRule::array()->each(...)` (or `FluentRule::list()->each(...)`) has no upper bound. Unbounded arrays combined with per-item rules (e.g. `exists`, closures) can generate large query counts on big payloads. Add `->max(N)`, `->between(N, M)`, `->exactly(N)`, or constrain keys via `FluentRule::array([...])`.';
 
     private ?NoUnboundedArrayEachRule $ruleOverride = null;
 
