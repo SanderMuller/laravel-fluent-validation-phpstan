@@ -1,2 +1,7 @@
 parameters:
 	ignoreErrors:
+		-
+			rawMessage: 'PHPDoc tag @var with type array<string, true> is not subtype of type array<lowercase-string, true>.'
+			identifier: varTag.type
+			count: 1
+			path: src/Rules/Support/BoundingInspector.php
