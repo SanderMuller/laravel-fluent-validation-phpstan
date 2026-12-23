@@ -6,13 +6,9 @@ return Preset::package()
     ->withExcludePaths([
         'tests/*/stubs/*',
     ])
+    ->withCognitiveComplexity(class: 20, function: 10)
     ->withParameters([
-        'cognitive_complexity' => [
-            'class' => 20,
-            'function' => 10,
-        ],
         'type_perfect' => [
-            'narrow_param' => false,
             'no_mixed' => true,
         ],
     ])
