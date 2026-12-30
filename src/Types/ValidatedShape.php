@@ -5,13 +5,13 @@ namespace SanderMuller\LaravelFluentValidationPhpstan\Types;
 use PHPStan\Type\Type;
 
 /**
- * What the rules under one parent, or under each item of an array, leave in
- * `validated()`.
+ * The type of one field or `each()` item in `validated()`, and whether its
+ * nested rules can drop it.
  */
 final readonly class ValidatedShape
 {
     /**
-     * @param  bool  $keepsParent  the rules always leave a value, so the parent key is never dropped
+     * @param  bool  $keepsParent  false when the nested rules can leave nothing, or cannot be read; {@see FieldRuleChain::isOptional()} covers the field's own modifiers
      */
     public function __construct(
         public Type $type,

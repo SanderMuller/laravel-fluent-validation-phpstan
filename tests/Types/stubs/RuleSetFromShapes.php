@@ -304,9 +304,6 @@ final class StringRuleHolder
 }
 
 /**
- * `file()` and `image()` hold an upload. A blank string still skips the rule
- * without `required()`.
- *
  * @param  array<string, mixed>  $data
  */
 function ruleSetFromFiles(array $data): void
@@ -442,10 +439,11 @@ function ruleSetFromRawArrays(array $data, FluentSchema $rules, array $keys, arr
         'certain' => $rules->array(['a'])->required()->each(['id' => FluentRule::integer()->required()]),
         'named' => FluentRule::array(label: 'Items', keys: $keys)->required()->each(['id' => FluentRule::integer()->required()]),
         'spreadKeys' => FluentRule::array(...$arrayArguments)->required()->each(['id' => FluentRule::integer()->required()]),
+        'arrayable' => FluentRule::array(new AllowedKeys())->required()->each(['id' => FluentRule::integer()->required()]),
         'noKeys' => FluentRule::array([], 'Items')->required()->each(['id' => FluentRule::integer(strict: true)->required()]),
         'nullKeys' => FluentRule::array(null)->required()->each(['id' => FluentRule::integer(strict: true)->required()]),
         'spreadEach' => FluentRule::array()->required()->each(...$eachArguments),
     ])->validate($data);
 
-    assertType('array{keys?: array<mixed>, certain: array<mixed>, named: array<mixed>, spreadKeys: array<mixed>, noKeys: array<array{id: int}>, nullKeys: array<array{id: int}>, spreadEach?: mixed}', $validated);
+    assertType('array{keys?: array<mixed>, certain: array<mixed>, named: array<mixed>, spreadKeys: array<mixed>, arrayable: array<mixed>, noKeys: array<array{id: int}>, nullKeys: array<array{id: int}>, spreadEach?: mixed}', $validated);
 }

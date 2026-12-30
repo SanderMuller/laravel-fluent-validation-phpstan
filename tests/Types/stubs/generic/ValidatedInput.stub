@@ -19,8 +19,8 @@ class ValidatedInput
 namespace SanderMuller\FluentValidation;
 
 /**
- * Mirrors the generic `safe()` needs, which no laravel-fluent-validation
- * release ships yet.
+ * The generic that `safe()` needs, so the fixtures resolve the same types
+ * whichever version is installed.
  *
  * @template TValidated of array<string, mixed> = array<string, mixed>
  *

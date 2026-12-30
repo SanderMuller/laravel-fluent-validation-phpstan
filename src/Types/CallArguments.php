@@ -43,6 +43,7 @@ final readonly class CallArguments
 
     /**
      * Whether the argument can be something other than null or an empty array.
+     * An `Arrayable` counts, although PHPStan calls it not iterable.
      */
     public function mayHaveValue(StaticCall|MethodCall $call, string $name, int $position, Scope $scope): bool
     {
@@ -54,13 +55,16 @@ final readonly class CallArguments
 
         $type = $scope->getType($value);
 
-        return ! $type->isNull()->yes() && ! $type->isIterableAtLeastOnce()->no();
+        if ($type->isNull()->yes()) {
+            return false;
+        }
+
+        return ! $type->isArray()->yes() || ! $type->isIterableAtLeastOnce()->no();
     }
 
     /**
-     * The argument of the last call to a method in a chain.
-     *
-     * @param  list<MethodCall>  $hops  outermost, so last, first
+     * @param  list<MethodCall>  $hops  outermost first
+     * @param  string  $method  lower-cased
      */
     public function lastCallValue(array $hops, string $method, string $name, int $position): ?Expr
     {

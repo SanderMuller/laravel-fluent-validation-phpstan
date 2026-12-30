@@ -28,6 +28,6 @@ enum ModifierEffect
     /** `format()` whose output is never a number, so only a string matches it. */
     case DateFormat;
 
-    /** `format()` that an int or float can match too, such as `format('Y')`. */
+    /** `format()` that an int or float can match too, such as `format('Y')`, or that cannot be read. */
     case NumericDateFormat;
 }

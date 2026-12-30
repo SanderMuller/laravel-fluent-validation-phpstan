@@ -3,6 +3,7 @@
 namespace SanderMuller\FluentValidation;
 
 /**
- * A `ValidatedInput` without a template, as in every release so far.
+ * A `ValidatedInput` without a template, so the non-generic guard is exercised
+ * whichever version is installed.
  */
 final class ValidatedInput extends \Illuminate\Support\ValidatedInput {}

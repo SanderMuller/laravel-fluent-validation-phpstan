@@ -41,17 +41,14 @@ final readonly class FieldRuleChain
 
     /**
      * An array with a list of allowed keys. Laravel keeps its raw items in
-     * `validated()`, so the `each()` rules say nothing about them.
+     * `validated()`, so an item can hold more than its `each()` rules describe.
      */
     public const string BASE_KEYED_ARRAY = 'keyed-array';
 
     /** A date without a format, which also accepts a `DateTimeInterface`. */
     public const string BASE_DATE = 'date';
 
-    /** A date whose format only a string can match. */
-    public const string BASE_FORMATTED_DATE = 'formatted-date';
-
-    /** A date whose format an int or float can match too. */
+    /** A date whose format an int or float can match too, or cannot be read. */
     public const string BASE_NUMERIC_DATE = 'numeric-date';
 
     /**
@@ -73,7 +70,8 @@ final readonly class FieldRuleChain
     ) {}
 
     /**
-     * Whether a modifier can drop the rule itself, and not only the key.
+     * Whether a presence modifier can leave the key out. This includes `exclude*()`,
+     * which also removes the rule from the validator.
      */
     public function isConditional(): bool
     {
@@ -91,7 +89,7 @@ final readonly class FieldRuleChain
      * base. PHPStan cannot express a whitespace-only string, so the union widens
      * to `string`.
      *
-     * @param  Type|null  $itemType  the type of one `each()` item, or null when it cannot be read
+     * @param  Type|null  $itemType  the type of one `each()` item, or null without a readable `each()`
      */
     public function valueType(?Type $itemType = null): Type
     {
@@ -116,7 +114,7 @@ final readonly class FieldRuleChain
     private function baseType(string $base, Type $itemType): Type
     {
         return match ($base) {
-            self::BASE_STRING, self::BASE_FORMATTED_DATE => $this->required
+            self::BASE_STRING => $this->required
                 ? new IntersectionType([new StringType(), new AccessoryNonEmptyStringType()])
                 : new StringType(),
             self::BASE_NUMERIC => $this->strictInteger

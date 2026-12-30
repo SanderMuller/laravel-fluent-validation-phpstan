@@ -16,7 +16,9 @@ use PHPStan\Analyser\Scope;
  * `exclude` behind the analyser's back; a macro or a dynamic name makes the
  * whole chain unreadable. The value keeps its base type only while every hop
  * is a known constraint from the allowlist below; any other native hop leaves
- * the key's presence intact but reads its value as `mixed`.
+ * the key's presence intact but reads its value as `mixed`. Two hops differ:
+ * `format()` on a date replaces the base type, and an `each()` whose argument
+ * cannot be read makes the chain unreadable.
  */
 final readonly class RuleChainModifiers
 {
@@ -67,9 +69,9 @@ final readonly class RuleChainModifiers
 
     /**
      * Prefixes of the presence modifiers that can leave the key out of
-     * `validated()`. {@see effect()} matches `required()` itself first, so the
-     * `required` prefix only catches `requiredIf()`, `requiredWith()` and the
-     * rest of the conditional family.
+     * `validated()`. {@see effect()} matches `required()` and the constraint
+     * `requiredArrayKeys()` first, so the `required` prefix only catches
+     * `requiredIf()`, `requiredWith()` and the rest of the conditional family.
      *
      * @var list<string>
      */
@@ -120,7 +122,7 @@ final readonly class RuleChainModifiers
         return match (true) {
             in_array(ModifierEffect::Opaque, $effects, true) => null,
             in_array(ModifierEffect::NumericDateFormat, $effects, true) => FieldRuleChain::BASE_NUMERIC_DATE,
-            in_array(ModifierEffect::DateFormat, $effects, true) => FieldRuleChain::BASE_FORMATTED_DATE,
+            in_array(ModifierEffect::DateFormat, $effects, true) => FieldRuleChain::BASE_STRING,
             default => $base,
         };
     }

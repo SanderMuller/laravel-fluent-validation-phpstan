@@ -255,9 +255,6 @@ function fallbackRequests(
     assertType('array{name: non-empty-string, dynamic?: mixed}', $thisDependent->validated());
 }
 
-/**
- * The example of issue #29.
- */
 final class FileDateArrayRequest extends FormRequest
 {
     use HasFluentRules;

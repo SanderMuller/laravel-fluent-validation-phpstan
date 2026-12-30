@@ -19,7 +19,8 @@ use PHPStan\Type\Type;
  * unresolvable so the declared `array<string, mixed>` stays in place. A value
  * is read as a fluent chain, or else as a plain rule string or a list of rule
  * strings and rule objects; a value that is neither keeps its key as `mixed`
- * and optional. The rules inside a literal `each()` are read the same way.
+ * and optional. The rules inside a literal `each()` are read too; there, an
+ * unreadable key only makes the items `mixed`.
  *
  * Plain rules must be read too: an extension such as calebdw/phpstan-laravel
  * also types `validated()`, PHPStan unions the results, and an optional key
@@ -72,11 +73,10 @@ final readonly class ValidatedShapeResolver
     /**
      * What one `each()` item holds, or null when that is unknown.
      *
-     * Laravel leaves an array out of `validated()` when it has nested rules, and
-     * rebuilds it from the nested values. So an array whose items all lack their
-     * optional keys disappears, `required()` or not. When every nested rule is
-     * excluded, no nested rule is left and the array comes back with its raw,
-     * unvalidated items, so rules that can all be excluded say nothing.
+     * Laravel rebuilds an array with nested rules from the nested values, so it
+     * disappears when no item has any of them, `required()` or not. When every
+     * nested rule is excluded, the raw, unvalidated items come back instead, so
+     * rules that can all be excluded give null.
      */
     private function item(Expr $each, Scope $scope): ?ValidatedShape
     {
@@ -88,7 +88,7 @@ final readonly class ValidatedShapeResolver
 
         $chain = $this->chainReader->read($each, $scope);
 
-        return $this->hasLastingRule([$chain]) && $chain instanceof FieldRuleChain ? $this->value($chain, $scope) : null;
+        return $chain instanceof FieldRuleChain && ! $chain->isConditional() ? $this->value($chain, $scope) : null;
     }
 
     /**
@@ -96,6 +96,6 @@ final readonly class ValidatedShapeResolver
      */
     private function hasLastingRule(array $chains): bool
     {
-        return array_filter($chains, static fn (?FieldRuleChain $chain): bool => $chain instanceof FieldRuleChain && ! $chain->isConditional()) !== [];
+        return array_any($chains, static fn (?FieldRuleChain $chain): bool => $chain instanceof FieldRuleChain && ! $chain->isConditional());
     }
 }
