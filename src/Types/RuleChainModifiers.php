@@ -6,6 +6,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
+use PHPStan\Type\Type;
 
 /**
  * Classifies the modifier hops of a rule chain for {@see RuleChainReader}.
@@ -47,6 +48,12 @@ final readonly class RuleChainModifiers
         'ulid' => true, 'json' => true, 'ip' => true, 'ipv4' => true, 'ipv6' => true, 'macaddress' => true,
         'regex' => true, 'notregex' => true, 'timezone' => true, 'hexcolor' => true, 'date' => true,
         'email' => true, 'dateformat' => true, 'currentpassword' => true,
+        'httpurl' => true,
+        // EmailRule
+        'rfccompliant' => true, 'strict' => true, 'validatemxrecord' => true, 'withoutmxrecord' => true,
+        'preventspoofing' => true, 'withnativevalidation' => true,
+        // PasswordRule
+        'letters' => true, 'mixedcase' => true, 'numbers' => true, 'symbols' => true, 'uncompromised' => true,
         // NumericRule
         'decimal' => true, 'digits' => true, 'digitsbetween' => true, 'greaterthan' => true,
         'greaterthanorequalto' => true, 'lessthan' => true, 'lessthanorequalto' => true,
@@ -88,7 +95,7 @@ final readonly class RuleChainModifiers
      * @param  FieldRuleChain::BASE_*|null  $base  null for a base whose value cannot be read
      * @param  list<MethodCall>  $hops
      */
-    public function read(?string $base, bool $strictInteger, array $hops, Scope $scope): ?FieldRuleChain
+    public function read(?string $base, bool $strictInteger, array $hops, Scope $scope, ?Type $enumValues): ?FieldRuleChain
     {
         $effects = [];
 
@@ -109,6 +116,7 @@ final readonly class RuleChainModifiers
             in_array(ModifierEffect::Nullable, $effects, true),
             in_array(ModifierEffect::Conditional, $effects, true),
             each: $this->arguments->lastCallValue($hops, 'each', 'rules', 0),
+            enumValues: $enumValues,
         );
     }
 

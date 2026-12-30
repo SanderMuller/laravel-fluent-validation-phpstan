@@ -167,10 +167,14 @@ $data = RuleSet::from([
 
 | Base | With `required()` | Without `required()` |
 | --- | --- | --- |
-| `string()` | `non-empty-string` | `string` |
+| `string()`, `email()`, `password()`, `dateTime()` and formats such as `url()`, `uuid()` and `regex()` | `non-empty-string` | `string` |
 | `integer()`, `numeric()` | `int\|float\|numeric-string` | `int\|float\|string` |
 | `integer(strict: true)` | `int` | `int\|string` |
 | `boolean()` | `bool\|0\|1\|'0'\|'1'` | `bool\|0\|1\|string` |
+| `accepted()` | `true\|1\|'1'\|'yes'\|'on'\|'true'` | the same, because `accepted()` needs no `required()` |
+| `declined()` | `false\|0\|'0'\|'no'\|'off'\|'false'` | the same |
+| `enum(Status::class)`, string-backed | `'draft'\|'published'` | `string` |
+| `enum(Level::class)`, int-backed | `1\|2\|true\|float\|numeric-string` | `1\|2\|true\|float\|string` |
 | `file()`, `image()` | `UploadedFile` | `UploadedFile\|string` |
 | `date()->format('d-m-Y')` | `non-empty-string` | `string` |
 | `date()->format('Y')` | `int\|float\|string` | `int\|float\|string` |
@@ -185,9 +189,11 @@ $data = RuleSet::from([
 - `each()` reads its literal rules the same way, for a keyed array and for a single rule. When no item is sure to keep a value, for example because every key inside is optional, the array's own key is optional too, even with `required()`: Laravel drops an array whose nested rules leave nothing. When every nested rule can be excluded, the items are `mixed`.
 - `array(['a', 'b'])->each([...])` types its items as `mixed`, because Laravel keeps the raw items of an array with allowed keys.
 - `file()` and `image()` read as `UploadedFile`, which a form request always holds for an upload. The rule itself also accepts any other Symfony `File`, for example one passed to `RuleSet::validate()`.
+- `enum()` holds the raw value, not the enum. Laravel converts a scalar to the backing type first, so an int-backed enum also accepts `2.0` and `'2'`, `true` when a case is `1`, and `false` when a case is `0`. The rule also accepts an enum instance or a `Stringable` passed to `RuleSet::validate()`, which the type leaves out.
+- `acceptedIf()` and `declinedIf()` replace the base rule, so the value is `mixed` and the key optional.
 - `children()`, `addEachRule()` and `mergeEachRules()` type the array as `mixed`.
-- Any other base (`enum()`, `email()` and so on) or an unlisted constraint method types the value as `mixed`, but `required()` still keeps the key present.
-- A plain Laravel rule, such as `'required|string'` or `['required', 'string', Rule::in(['a', 'b'])]`, is read the same way: `required`, `accepted` and `declined` keep the key present and reject blank values, `present` keeps the key, the presence rules above make it optional, and one `string`, `integer`, `numeric` or `boolean` rule types the value. Any other rule, or more than one type rule, types it as `mixed`. A fluent rule or a `Rule::when()` inside a list turns the key into an optional `mixed`.
+- Any other base (`field()`, `anyOf()`) or an unlisted constraint method types the value as `mixed`, but `required()` still keeps the key present.
+- A plain Laravel rule, such as `'required|string'` or `['required', 'string', Rule::in(['a', 'b'])]`, is read the same way: `required`, `accepted` and `declined` keep the key present and reject blank values, `present` keeps the key, the presence rules above make it optional, and one `string`, `integer`, `numeric` or `boolean` rule types the value. `integer` without `numeric` or `strict` also admits `true`, which Laravel accepts. Any other rule, or more than one type rule, types it as `mixed`. A fluent rule or a `Rule::when()` inside a list turns the key into an optional `mixed`.
 - `when()`, `unless()`, `whenInput()`, `Rule::when()`, a macro, a `rule()` argument that is not one literal value, or a value that is neither a literal `FluentRule::` (or `FluentSchema`) call nor a literal Laravel rule turns that key into an optional `mixed`.
 - A dotted, wildcard or numeric key, a spread or a non-literal key leaves the whole return type at the declared `array<string, mixed>`.
 - On an older `laravel-fluent-validation`, `RuleSet` is not generic and the extension leaves `from()` untouched.

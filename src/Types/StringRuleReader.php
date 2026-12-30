@@ -71,16 +71,33 @@ final readonly class StringRuleReader
             $strictInteger = $strictInteger || (in_array($name, ['integer', 'int'], true) && ($parts[1] ?? null) === 'strict');
         }
 
-        $bases = array_values(array_unique(array_values(array_intersect_key(self::BASES, array_flip($names)))));
-
         return new FieldRuleChain(
-            count($bases) === 1 ? $bases[0] : null,
+            $this->base($names),
             $strictInteger,
             in_array(true, $presence, true),
             in_array('nullable', $names, true),
             array_filter($names, $this->isConditional(...)) !== [],
             in_array(false, $presence, true),
         );
+    }
+
+    /**
+     * `integer` accepts `true`, unless `numeric` next to it rejects that.
+     *
+     * @param  list<string>  $names
+     * @return FieldRuleChain::BASE_*|null
+     */
+    private function base(array $names): ?string
+    {
+        $bases = array_values(array_unique(array_values(array_intersect_key(self::BASES, array_flip($names)))));
+
+        if (count($bases) !== 1) {
+            return null;
+        }
+
+        return $bases[0] === FieldRuleChain::BASE_NUMERIC && ! in_array('numeric', $names, true)
+            ? FieldRuleChain::BASE_PLAIN_INTEGER
+            : $bases[0];
     }
 
     private function isConditional(string $name): bool
