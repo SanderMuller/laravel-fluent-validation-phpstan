@@ -51,6 +51,16 @@ class SafeNonFinalRequest extends FormRequest
 
 final class SafePlainRequest extends FormRequest {}
 
+final class SafeOtherRequest extends FormRequest
+{
+    use HasFluentRules;
+
+    public function schema(FluentSchema $rules): array
+    {
+        return ['name' => $rules->string()->required()];
+    }
+}
+
 /**
  * @param  list<string>|null  $keys
  */
@@ -60,6 +70,7 @@ function safeRequests(
     SafeNonFinalRequest $nonFinal,
     SafePlainRequest $plain,
     ?array $keys,
+    SafeRequest|SafeOtherRequest $union,
 ): void {
     assertType('SanderMuller\FluentValidation\ValidatedInput<array{limit?: float|int|string|null}>', $request->safe());
     assertType('SanderMuller\FluentValidation\ValidatedInput<array{limit?: float|int|string|null}>', $request->safe(null));
@@ -70,4 +81,5 @@ function safeRequests(
     assertType('SanderMuller\FluentValidation\ValidatedInput', $override->safe());
     assertType('SanderMuller\FluentValidation\ValidatedInput', $nonFinal->safe());
     assertType('Illuminate\Support\ValidatedInput', $plain->safe());
+    assertType('SanderMuller\FluentValidation\ValidatedInput', $union->safe());
 }

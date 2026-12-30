@@ -2,6 +2,7 @@
 
 namespace SanderMuller\LaravelFluentValidationPhpstan\Types;
 
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
@@ -66,7 +67,7 @@ final readonly class RuleChainModifiers
 
     /**
      * Prefixes of the presence modifiers that can leave the key out of
-     * `validated()`. {@see isConditional()} excludes `required()` itself, so the
+     * `validated()`. {@see effect()} matches `required()` itself first, so the
      * `required` prefix only catches `requiredIf()`, `requiredWith()` and the
      * rest of the conditional family.
      *
@@ -136,6 +137,11 @@ final readonly class RuleChainModifiers
             return null;
         }
 
+        // The rules in `each(...$args)` decide whether the key stays, and they cannot be read.
+        if ($name === 'each' && ! $this->arguments->value($hop, 'rules', 0) instanceof Expr) {
+            return null;
+        }
+
         if ($name === 'rule') {
             return $this->ruleArguments->classify($hop, $scope);
         }
@@ -185,10 +191,6 @@ final readonly class RuleChainModifiers
 
     private function isConditional(string $name): bool
     {
-        if ($name === 'required') {
-            return false;
-        }
-
         return array_filter(self::CONDITIONAL_PREFIXES, static fn (string $prefix): bool => str_starts_with($name, $prefix)) !== [];
     }
 

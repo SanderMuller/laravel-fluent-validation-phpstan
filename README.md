@@ -180,8 +180,10 @@ $data = RuleSet::from([
 - `nullable()` adds `null` only without `required()`, which rejects null.
 - A conditional presence modifier (`sometimes()`, `requiredIf()`, `exclude*()`, `missing*()`, `prohibited*()`, `present*()`, `filled()`) makes the key optional.
 - `rule()` is read by rule name. `rule('required')` and `rule('nullable')` act like their methods (Laravel ignores an upper-case `REQUIRED`, and so does the extension), Laravel's presence rules (`exclude*`, `sometimes`, `required_*`, `prohibited*`, `missing*`, `present*`, `filled`, and objects such as `Rule::excludeIf()` or `Rule::requiredIf()`) make the key optional, and any other rule, `Password::default()` or a closure included, keeps the type.
-- `date_format` also accepts a number that matches, so a format that prints one, such as `Y` or `Ymd`, admits `int` and `float`. `date()` without a format stays `mixed`.
+- `date_format` also accepts a number that matches, so a format that prints one, such as `Y` or `Ymd`, admits `int` and `float`. Laravel splits the format on commas, so one such part is enough. `date()` without a format stays `mixed`.
 - `each()` reads its literal rules the same way, for a keyed array and for a single rule. When no item is sure to keep a value, for example because every key inside is optional, the array's own key is optional too, even with `required()`: Laravel drops an array whose nested rules leave nothing. When every nested rule can be excluded, the items are `mixed`.
+- `array(['a', 'b'])->each([...])` types its items as `mixed`, because Laravel keeps the raw items of an array with allowed keys.
+- `file()` and `image()` read as `UploadedFile`, which a form request always holds for an upload. The rule itself also accepts any other Symfony `File`, for example one passed to `RuleSet::validate()`.
 - `children()`, `addEachRule()` and `mergeEachRules()` type the array as `mixed`.
 - Any other base (`enum()`, `email()` and so on) or an unlisted constraint method types the value as `mixed`, but `required()` still keeps the key present.
 - A plain Laravel rule, such as `'required|string'` or `['required', 'string', Rule::in(['a', 'b'])]`, is read the same way: `required`, `accepted` and `declined` keep the key present and reject blank values, `present` keeps the key, the presence rules above make it optional, and one `string`, `integer`, `numeric` or `boolean` rule types the value. Any other rule, or more than one type rule, types it as `mixed`. A fluent rule or a `Rule::when()` inside a list turns the key into an optional `mixed`.
@@ -224,7 +226,7 @@ $request->validated('duration', 0);  // float|int|string
 
 ### `safe()` on fluent FormRequests
 
-`$request->safe()` resolves to `ValidatedInput<array{...}>` with the shape `validated()` gets, under the same conditions. It needs a `laravel-fluent-validation` release whose `ValidatedInput` is generic; on any other release `safe()` keeps its declared type. With [`calebdw/phpstan-laravel`](https://github.com/calebdw/phpstan-laravel) installed, `input()`, `only()`, `except()`, `collect()` and property and array access on the result are typed from that shape.
+`$request->safe()` resolves to `ValidatedInput<array{...}>` with the shape `validated()` gets, under the same conditions. It needs a `laravel-fluent-validation` release whose `ValidatedInput` is generic; on any other release `safe()` keeps its declared type. With [`calebdw/phpstan-laravel`](https://github.com/calebdw/phpstan-laravel) installed, `input()`, `only()`, `except()`, `collect()` and property and array access on the result are typed from that shape. When `rules()` returns an array, phpstan-laravel adds its own reading of it, in which a fluent rule is `mixed`, so reads of those fields stay `mixed`. Use `schema()`, or return a `RuleSet`.
 
 ## Testing
 

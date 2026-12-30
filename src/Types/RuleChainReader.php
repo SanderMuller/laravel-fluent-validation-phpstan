@@ -77,11 +77,23 @@ final readonly class RuleChainReader
         $baseName = $this->methodName($baseCall);
 
         return $this->modifiers->read(
-            $baseName === null ? null : self::BASES[$baseName] ?? null,
+            $this->base($baseCall, $baseName, $scope),
             $baseName === 'integer' && $this->arguments->isTrue($baseCall, 'strict', 2, $scope),
             $hops,
             $scope,
         );
+    }
+
+    /**
+     * @return FieldRuleChain::BASE_*|null
+     */
+    private function base(StaticCall|MethodCall $call, ?string $name, Scope $scope): ?string
+    {
+        if ($name === 'array' && $this->arguments->mayHaveValue($call, 'keys', 0, $scope)) {
+            return FieldRuleChain::BASE_KEYED_ARRAY;
+        }
+
+        return $name === null ? null : self::BASES[$name] ?? null;
     }
 
     /**

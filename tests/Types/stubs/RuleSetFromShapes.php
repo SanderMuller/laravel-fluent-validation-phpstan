@@ -407,3 +407,45 @@ function ruleSetFromEachWithoutCertainItems(array $data, StringRuleHolder $holde
 
     assertType('array{optionalChild?: array<array{note?: string}>, nestedOptional?: array<array<array{note?: string}>|string>, excludable?: array<mixed>, excludableItem?: array<mixed>, oneExcludable: array<array{id: int, note?: non-empty-string}>, unreadableItem?: array<mixed>, dottedChild?: array<mixed>, empty?: array<mixed>, extended: mixed}', $validated);
 }
+
+/**
+ * Laravel splits a date format on commas and accepts any part, so `Y` lets an
+ * int through here.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromDatesWithSeveralFormats(array $data, bool $flag): void
+{
+    $validated = RuleSet::from([
+        'comma' => FluentRule::date()->required()->format('d-m-Y,Y'),
+        'commaWithoutNumber' => FluentRule::date()->required()->format('D, d M Y'),
+        'quoted' => FluentRule::date()->required()->format('"Y"'),
+        'either' => FluentRule::date()->required()->format($flag ? 'd-m-Y' : 'Y'),
+    ])->validate($data);
+
+    assertType('array{comma: float|int|string, commaWithoutNumber: non-empty-string, quoted: float|int|string, either: float|int|string}', $validated);
+}
+
+/**
+ * Laravel keeps the raw items of an array with allowed keys, so an item can be
+ * something its `each()` rules do not describe.
+ *
+ * @param  array<string, mixed>  $data
+ * @param  list<string>  $keys
+ * @param  array{list<string>}  $arrayArguments
+ * @param  array{array<string, StringRule>}  $eachArguments
+ */
+function ruleSetFromRawArrays(array $data, FluentSchema $rules, array $keys, array $arrayArguments, array $eachArguments): void
+{
+    $validated = RuleSet::from([
+        'keys' => FluentRule::array(['a', 'b'])->required()->each(['n' => FluentRule::string()]),
+        'certain' => $rules->array(['a'])->required()->each(['id' => FluentRule::integer()->required()]),
+        'named' => FluentRule::array(label: 'Items', keys: $keys)->required()->each(['id' => FluentRule::integer()->required()]),
+        'spreadKeys' => FluentRule::array(...$arrayArguments)->required()->each(['id' => FluentRule::integer()->required()]),
+        'noKeys' => FluentRule::array([], 'Items')->required()->each(['id' => FluentRule::integer(strict: true)->required()]),
+        'nullKeys' => FluentRule::array(null)->required()->each(['id' => FluentRule::integer(strict: true)->required()]),
+        'spreadEach' => FluentRule::array()->required()->each(...$eachArguments),
+    ])->validate($data);
+
+    assertType('array{keys?: array<mixed>, certain: array<mixed>, named: array<mixed>, spreadKeys: array<mixed>, noKeys: array<array{id: int}>, nullKeys: array<array{id: int}>, spreadEach?: mixed}', $validated);
+}

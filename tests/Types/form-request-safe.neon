@@ -1,5 +1,5 @@
 includes:
-    - form-request-validated.neon
+    - ../../extension.neon
 
 parameters:
     stubFiles:

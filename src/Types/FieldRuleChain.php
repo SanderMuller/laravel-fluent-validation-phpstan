@@ -39,6 +39,12 @@ final readonly class FieldRuleChain
 
     public const string BASE_ARRAY = 'array';
 
+    /**
+     * An array with a list of allowed keys. Laravel keeps its raw items in
+     * `validated()`, so the `each()` rules say nothing about them.
+     */
+    public const string BASE_KEYED_ARRAY = 'keyed-array';
+
     /** A date without a format, which also accepts a `DateTimeInterface`. */
     public const string BASE_DATE = 'date';
 
@@ -128,7 +134,10 @@ final readonly class FieldRuleChain
                 new ConstantStringType('1'),
             ),
             self::BASE_FILE => new ObjectType(UploadedFile::class),
-            self::BASE_ARRAY => new ArrayType(new BenevolentUnionType([new IntegerType(), new StringType()]), $itemType),
+            self::BASE_ARRAY, self::BASE_KEYED_ARRAY => new ArrayType(
+                new BenevolentUnionType([new IntegerType(), new StringType()]),
+                $base === self::BASE_ARRAY ? $itemType : new MixedType(true),
+            ),
             self::BASE_DATE => new MixedType(),
             self::BASE_NUMERIC_DATE => TypeCombinator::union(new IntegerType(), new FloatType(), new StringType()),
         };

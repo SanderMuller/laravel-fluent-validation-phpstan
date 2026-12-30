@@ -42,6 +42,22 @@ final readonly class CallArguments
     }
 
     /**
+     * Whether the argument can be something other than null or an empty array.
+     */
+    public function mayHaveValue(StaticCall|MethodCall $call, string $name, int $position, Scope $scope): bool
+    {
+        $value = $this->value($call, $name, $position);
+
+        if (! $value instanceof Expr) {
+            return array_any($call->getArgs(), static fn (Arg $arg): bool => $arg->unpack);
+        }
+
+        $type = $scope->getType($value);
+
+        return ! $type->isNull()->yes() && ! $type->isIterableAtLeastOnce()->no();
+    }
+
+    /**
      * The argument of the last call to a method in a chain.
      *
      * @param  list<MethodCall>  $hops  outermost, so last, first

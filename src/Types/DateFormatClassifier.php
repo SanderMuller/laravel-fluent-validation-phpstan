@@ -11,8 +11,9 @@ use PHPStan\Analyser\Scope;
  * Classifies the argument of a `date()->format(...)` hop.
  *
  * `date_format` also accepts an int or float whose string form matches, so a
- * format that prints a number, such as `Y` or `Ymd`, lets one through. A format
- * that is not one certain string reads the same way.
+ * format that prints a number, such as `Y` or `Ymd`, lets one through. Laravel
+ * splits the format on commas and accepts a match with any part. A format that
+ * is not one certain string reads as one that prints a number.
  */
 final readonly class DateFormatClassifier
 {
@@ -29,8 +30,12 @@ final readonly class DateFormatClassifier
             return ModifierEffect::NumericDateFormat;
         }
 
-        $printed = (new DateTimeImmutable(self::SAMPLE_DATE))->format($formats[0]->getValue());
+        foreach (str_getcsv($formats[0]->getValue(), escape: '\\') as $part) {
+            if (is_numeric((new DateTimeImmutable(self::SAMPLE_DATE))->format((string) $part))) {
+                return ModifierEffect::NumericDateFormat;
+            }
+        }
 
-        return is_numeric($printed) ? ModifierEffect::NumericDateFormat : ModifierEffect::DateFormat;
+        return ModifierEffect::DateFormat;
     }
 }
