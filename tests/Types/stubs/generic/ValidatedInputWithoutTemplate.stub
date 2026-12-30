@@ -1,0 +1,8 @@
+<?php
+
+namespace SanderMuller\FluentValidation;
+
+/**
+ * A `ValidatedInput` without a template, as in every release so far.
+ */
+final class ValidatedInput extends \Illuminate\Support\ValidatedInput {}

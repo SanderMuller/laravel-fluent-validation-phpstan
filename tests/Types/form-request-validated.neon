@@ -18,3 +18,7 @@ services:
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\FormRequestValidatedReturnTypeExtension
         tags:
             - phpstan.broker.dynamicMethodReturnTypeExtension
+    -
+        class: SanderMuller\LaravelFluentValidationPhpstan\Types\FormRequestSafeReturnTypeExtension
+        tags:
+            - phpstan.broker.dynamicMethodReturnTypeExtension

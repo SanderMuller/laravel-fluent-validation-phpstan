@@ -1,0 +1,6 @@
+includes:
+    - ../../extension.neon
+
+parameters:
+    stubFiles:
+        - stubs/generic/ValidatedInput.stub

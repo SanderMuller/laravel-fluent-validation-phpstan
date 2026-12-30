@@ -48,16 +48,17 @@ final class SchemaRulesResolver
     }
 
     /**
-     * Whether `rules()` comes from `HasFluentRules` rather than the class's own
-     * body. The return type alone cannot tell the two apart — a consumer is free
-     * to declare `rules(): array|RuleSet` themselves, and that method returns
-     * whatever they wrote, not `schema()`'s value.
+     * Whether a method such as `rules()` or `safe()` comes from
+     * `HasFluentRules` rather than the class's own body. The return type alone
+     * cannot tell the two apart — a consumer is free to declare
+     * `rules(): array|RuleSet` themselves, and that method returns whatever they
+     * wrote, not `schema()`'s value.
      *
      * PHPStan reports a trait method's declaring class as the *using* class, so
      * the discriminator is the file: a trait method's native reflection points
      * at the trait's file, an own declaration at the class's own file.
      */
-    private function isDeclaredByTrait(MethodReflection $methodReflection): bool
+    public function isDeclaredByTrait(MethodReflection $methodReflection): bool
     {
         $nativeClass = $methodReflection->getDeclaringClass()->getNativeReflection();
 

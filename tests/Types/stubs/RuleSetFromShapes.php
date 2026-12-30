@@ -302,3 +302,150 @@ final class StringRuleHolder
 {
     public StringRule $rule;
 }
+
+/**
+ * `file()` and `image()` hold an upload. A blank string still skips the rule
+ * without `required()`.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromFiles(array $data): void
+{
+    $validated = RuleSet::from([
+        'attachment' => FluentRule::file()->required()->mimes('pdf')->extensions('pdf')->mimetypes('application/pdf')->max('5mb'),
+        'photo' => FluentRule::image()->required()->allowSvg()->maxWidth(100)->ratio(1.5),
+        'optional' => FluentRule::file()->nullable(),
+    ])->validate($data);
+
+    assertType('array{attachment: Illuminate\Http\UploadedFile, photo: Illuminate\Http\UploadedFile, optional?: Illuminate\Http\UploadedFile|string|null}', $validated);
+}
+
+/**
+ * `date_format` accepts an int or float when the format prints a number, as
+ * `Y` does. Without a format, `date` also accepts a `DateTimeInterface`.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromDates(array $data, string $format): void
+{
+    $validated = RuleSet::from([
+        'day' => FluentRule::date()->required()->format('d-m-Y')->afterToday()->betweenOrEqual('today', 'tomorrow'),
+        'optional' => FluentRule::date()->nullable()->format('d-m-Y'),
+        'year' => FluentRule::date()->required()->format('Y'),
+        'compact' => FluentRule::date()->format('Ymd')->nullable(),
+        'dotted' => FluentRule::date()->required()->format('j.n'),
+        'unknownFormat' => FluentRule::date()->required()->format($format),
+        'withoutFormat' => FluentRule::date()->required()->before('today'),
+    ])->validate($data);
+
+    assertType('array{day: non-empty-string, optional?: string|null, year: float|int|string, compact?: float|int|string|null, dotted: float|int|string, unknownFormat: float|int|string, withoutFormat: mixed}', $validated);
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromArrays(array $data): void
+{
+    $validated = RuleSet::from([
+        'plain' => FluentRule::array()->required()->max(3)->contains('a'),
+        'list' => FluentRule::list()->required(),
+        'listHop' => FluentRule::array()->required()->list()->requiredArrayKeys('a'),
+        'optional' => FluentRule::array()->nullable(),
+        'children' => FluentRule::array()->children(['a' => FluentRule::string()]),
+    ])->validate($data);
+
+    assertType('array{plain: array<mixed>, list: array<mixed>, listHop: array<mixed>, optional?: array<mixed>|string|null, children?: mixed}', $validated);
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromEach(array $data, FluentSchema $rules): void
+{
+    $validated = RuleSet::from([
+        'items' => $rules->array()->required()->max(10)->each([
+            'id' => $rules->integer(strict: true)->required(),
+            'note' => FluentRule::string()->nullable(),
+        ]),
+        'optional' => FluentRule::array()->sometimes()->each(['id' => FluentRule::integer(strict: true)->required()]),
+        'scalars' => FluentRule::array()->required()->each(FluentRule::string()->required()),
+        'blankScalars' => FluentRule::array()->required()->each(FluentRule::integer(strict: true)),
+        'nested' => FluentRule::array()->required()->each([
+            'tags' => FluentRule::array()->required()->each(['name' => FluentRule::string()->required()]),
+        ]),
+        'nestedList' => FluentRule::array()->required()->each(FluentRule::array()->required()->each(FluentRule::string()->required())),
+        'plainChild' => FluentRule::list()->required()->each(['id' => 'required|string']),
+        'lastWins' => FluentRule::array()->required()->each(FluentRule::integer())->each(FluentRule::string()->required()),
+    ])->validate($data);
+
+    assertType('array{items: array<array{id: int, note?: string|null}>, optional?: array<array{id: int}>|string, scalars: array<non-empty-string>, blankScalars: array<int|string>, nested: array<array{tags: array<array{name: non-empty-string}>}>, nestedList: array<array<non-empty-string>>, plainChild: array<array{id: non-empty-string}>, lastWins: array<non-empty-string>}', $validated);
+}
+
+/**
+ * An array whose items all lack their optional keys disappears from
+ * `validated()`, `required()` or not. When every nested rule can be excluded,
+ * the raw items can come back.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromEachWithoutCertainItems(array $data, StringRuleHolder $holder, bool $flag): void
+{
+    $validated = RuleSet::from([
+        'optionalChild' => FluentRule::array()->required()->each(['note' => FluentRule::string()]),
+        'nestedOptional' => FluentRule::array()->required()->each(FluentRule::array()->each(['note' => FluentRule::string()])),
+        'excludable' => FluentRule::array()->required()->each(['id' => FluentRule::integer()->required()->excludeIf($flag)]),
+        'excludableItem' => FluentRule::array()->required()->each(FluentRule::string()->required()->excludeIf($flag)),
+        'oneExcludable' => FluentRule::array()->required()->each([
+            'id' => FluentRule::integer(strict: true)->required(),
+            'note' => FluentRule::string()->required()->excludeIf($flag),
+        ]),
+        'unreadableItem' => FluentRule::array()->required()->each($holder->rule),
+        'dottedChild' => FluentRule::array()->required()->each(['a.b' => FluentRule::string()->required()]),
+        'empty' => FluentRule::array()->required()->each([]),
+        'extended' => FluentRule::array()->required()->each(['id' => FluentRule::integer()->required()])->addEachRule('x', FluentRule::string()),
+    ])->validate($data);
+
+    assertType('array{optionalChild?: array<array{note?: string}>, nestedOptional?: array<array<array{note?: string}>|string>, excludable?: array<mixed>, excludableItem?: array<mixed>, oneExcludable: array<array{id: int, note?: non-empty-string}>, unreadableItem?: array<mixed>, dottedChild?: array<mixed>, empty?: array<mixed>, extended: mixed}', $validated);
+}
+
+/**
+ * Laravel splits a date format on commas and accepts any part, so `Y` lets an
+ * int through here.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromDatesWithSeveralFormats(array $data, bool $flag): void
+{
+    $validated = RuleSet::from([
+        'comma' => FluentRule::date()->required()->format('d-m-Y,Y'),
+        'commaWithoutNumber' => FluentRule::date()->required()->format('D, d M Y'),
+        'quoted' => FluentRule::date()->required()->format('"Y"'),
+        'either' => FluentRule::date()->required()->format($flag ? 'd-m-Y' : 'Y'),
+    ])->validate($data);
+
+    assertType('array{comma: float|int|string, commaWithoutNumber: non-empty-string, quoted: float|int|string, either: float|int|string}', $validated);
+}
+
+/**
+ * Laravel keeps the raw items of an array with allowed keys, so an item can be
+ * something its `each()` rules do not describe.
+ *
+ * @param  array<string, mixed>  $data
+ * @param  list<string>  $keys
+ * @param  array{list<string>}  $arrayArguments
+ * @param  array{array<string, StringRule>}  $eachArguments
+ */
+function ruleSetFromRawArrays(array $data, FluentSchema $rules, array $keys, array $arrayArguments, array $eachArguments): void
+{
+    $validated = RuleSet::from([
+        'keys' => FluentRule::array(['a', 'b'])->required()->each(['n' => FluentRule::string()]),
+        'certain' => $rules->array(['a'])->required()->each(['id' => FluentRule::integer()->required()]),
+        'named' => FluentRule::array(label: 'Items', keys: $keys)->required()->each(['id' => FluentRule::integer()->required()]),
+        'spreadKeys' => FluentRule::array(...$arrayArguments)->required()->each(['id' => FluentRule::integer()->required()]),
+        'noKeys' => FluentRule::array([], 'Items')->required()->each(['id' => FluentRule::integer(strict: true)->required()]),
+        'nullKeys' => FluentRule::array(null)->required()->each(['id' => FluentRule::integer(strict: true)->required()]),
+        'spreadEach' => FluentRule::array()->required()->each(...$eachArguments),
+    ])->validate($data);
+
+    assertType('array{keys?: array<mixed>, certain: array<mixed>, named: array<mixed>, spreadKeys: array<mixed>, noKeys: array<array{id: int}>, nullKeys: array<array{id: int}>, spreadEach?: mixed}', $validated);
+}

@@ -254,3 +254,27 @@ function fallbackRequests(
     assertType('mixed', $plain->validated());
     assertType('array{name: non-empty-string, dynamic?: mixed}', $thisDependent->validated());
 }
+
+/**
+ * The example of issue #29.
+ */
+final class FileDateArrayRequest extends FormRequest
+{
+    use HasFluentRules;
+
+    public function schema(FluentSchema $rules): array
+    {
+        return [
+            'attachment' => $rules->file()->required()->mimes('pdf'),
+            'starts_on' => $rules->date()->nullable()->format('d-m-Y'),
+            'items' => $rules->array()->sometimes()->max(10)->each([
+                'id' => $rules->integer()->required(),
+            ]),
+        ];
+    }
+}
+
+function fileDateArray(FileDateArrayRequest $request): void
+{
+    assertType('array{attachment: Illuminate\Http\UploadedFile, starts_on?: string|null, items?: array<array{id: float|int|numeric-string}>|string}', $request->validated());
+}

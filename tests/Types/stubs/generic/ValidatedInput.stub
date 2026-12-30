@@ -1,0 +1,29 @@
+<?php
+
+namespace Illuminate\Support;
+
+/**
+ * Mirrors the generic that calebdw/phpstan-laravel 1.17 gives Laravel's class.
+ *
+ * @template TData of array = array<string, mixed>
+ */
+class ValidatedInput
+{
+    /**
+     * @param  mixed  $keys
+     * @return TData
+     */
+    public function all($keys = null);
+}
+
+namespace SanderMuller\FluentValidation;
+
+/**
+ * Mirrors the generic `safe()` needs, which no laravel-fluent-validation
+ * release ships yet.
+ *
+ * @template TValidated of array<string, mixed> = array<string, mixed>
+ *
+ * @extends \Illuminate\Support\ValidatedInput<TValidated>
+ */
+final class ValidatedInput extends \Illuminate\Support\ValidatedInput {}
