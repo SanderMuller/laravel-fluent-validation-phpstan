@@ -2,6 +2,27 @@
 
 All notable changes to `laravel-fluent-validation-phpstan` will be documented in this file.
 
+## 0.7.0 - 2026-12-30
+
+### Added
+
+- Added string types for `email()`, `password()`, `dateTime()` and formats such as `url()` and `uuid()` (#32).
+- Added types for `enum()`, `accepted()` and `declined()`, based on the raw values Laravel accepts (#32).
+
+### Changed
+
+- Values that were `mixed` now have a type, so PHPStan can report new errors (#32).
+- `Level::from($data['level'])` on a validated int-backed enum is now an error from PHPStan level 7 (#32). Cast first:
+  ```php
+  Level::from((int) $data['level']);
+  ```
+
+### Fixed
+
+- Fixed the plain `integer` rule's type leaving out `true`, which Laravel accepts (#32).
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-phpstan/compare/0.6.0...0.7.0
+
 ## 0.6.0 - 2026-12-30
 
 ### Breaking
