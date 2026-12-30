@@ -49,6 +49,8 @@ services:
     -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\RuleArgumentClassifier
     -
+        class: SanderMuller\LaravelFluentValidationPhpstan\Types\DateFormatClassifier
+    -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\RuleChainModifiers
     -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\RuleChainReader
@@ -56,6 +58,8 @@ services:
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\RuleStringCollector
     -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\StringRuleReader
+    -
+        class: SanderMuller\LaravelFluentValidationPhpstan\Types\RulesArrayReader
     -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\ValidatedShapeResolver
     -
@@ -74,6 +78,10 @@ services:
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\FormRequestShapeResolver
     -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\FormRequestValidatedReturnTypeExtension
+        tags:
+            - phpstan.broker.dynamicMethodReturnTypeExtension
+    -
+        class: SanderMuller\LaravelFluentValidationPhpstan\Types\FormRequestSafeReturnTypeExtension
         tags:
             - phpstan.broker.dynamicMethodReturnTypeExtension
     -

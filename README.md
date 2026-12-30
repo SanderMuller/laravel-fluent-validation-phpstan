@@ -170,12 +170,20 @@ $data = RuleSet::from([
 | `integer()`, `numeric()` | `int\|float\|numeric-string` | `int\|float\|string` |
 | `integer(strict: true)` | `int` | `int\|string` |
 | `boolean()` | `bool\|0\|1\|'0'\|'1'` | `bool\|0\|1\|string` |
+| `file()`, `image()` | `UploadedFile` | `UploadedFile\|string` |
+| `date()->format('d-m-Y')` | `non-empty-string` | `string` |
+| `date()->format('Y')` | `int\|float\|string` | `int\|float\|string` |
+| `array()`, `list()` | `array<array-key, mixed>` | `array<array-key, mixed>\|string` |
+| `array()->each([...])` | `array<array-key, array{...}>` | `array<array-key, array{...}>\|string` |
 
 - A key without `required()` is optional. It also admits `string`, because Laravel skips every non-implicit rule for a string that trims to empty, and `''` or `'  '` reaches `validated()` unchanged.
 - `nullable()` adds `null` only without `required()`, which rejects null.
 - A conditional presence modifier (`sometimes()`, `requiredIf()`, `exclude*()`, `missing*()`, `prohibited*()`, `present*()`, `filled()`) makes the key optional.
 - `rule()` is read by rule name. `rule('required')` and `rule('nullable')` act like their methods (Laravel ignores an upper-case `REQUIRED`, and so does the extension), Laravel's presence rules (`exclude*`, `sometimes`, `required_*`, `prohibited*`, `missing*`, `present*`, `filled`, and objects such as `Rule::excludeIf()` or `Rule::requiredIf()`) make the key optional, and any other rule, `Password::default()` or a closure included, keeps the type.
-- Any other base (`enum()`, `date()`, `email()` and so on) or an unlisted constraint method types the value as `mixed`, but `required()` still keeps the key present.
+- `date_format` also accepts a number that matches, so a format that prints one, such as `Y` or `Ymd`, admits `int` and `float`. `date()` without a format stays `mixed`.
+- `each()` reads its literal rules the same way, for a keyed array and for a single rule. When no item is sure to keep a value, for example because every key inside is optional, the array's own key is optional too, even with `required()`: Laravel drops an array whose nested rules leave nothing. When every nested rule can be excluded, the items are `mixed`.
+- `children()`, `addEachRule()` and `mergeEachRules()` type the array as `mixed`.
+- Any other base (`enum()`, `email()` and so on) or an unlisted constraint method types the value as `mixed`, but `required()` still keeps the key present.
 - A plain Laravel rule, such as `'required|string'` or `['required', 'string', Rule::in(['a', 'b'])]`, is read the same way: `required`, `accepted` and `declined` keep the key present and reject blank values, `present` keeps the key, the presence rules above make it optional, and one `string`, `integer`, `numeric` or `boolean` rule types the value. Any other rule, or more than one type rule, types it as `mixed`. A fluent rule or a `Rule::when()` inside a list turns the key into an optional `mixed`.
 - `when()`, `unless()`, `whenInput()`, `Rule::when()`, a macro, a `rule()` argument that is not one literal value, or a value that is neither a literal `FluentRule::` (or `FluentSchema`) call nor a literal Laravel rule turns that key into an optional `mixed`.
 - A dotted, wildcard or numeric key, a spread or a non-literal key leaves the whole return type at the declared `array<string, mixed>`.
@@ -213,6 +221,10 @@ $request->validated('duration', 0);  // float|int|string
 - `prepareForValidation()` only changes the input the rules then check, so it doesn't stop the inference.
 - A value that depends on `$this` reads as an optional `mixed`.
 - PHPStan can't connect `$request->has('key')` to `validated()`, so an optional key still reads as `T|null` after such a guard. Pass a default, `validated('key', $fallback)`, or make the rule `required()` when the key is always sent.
+
+### `safe()` on fluent FormRequests
+
+`$request->safe()` resolves to `ValidatedInput<array{...}>` with the shape `validated()` gets, under the same conditions. It needs a `laravel-fluent-validation` release whose `ValidatedInput` is generic; on any other release `safe()` keeps its declared type. With [`calebdw/phpstan-laravel`](https://github.com/calebdw/phpstan-laravel) installed, `input()`, `only()`, `except()`, `collect()` and property and array access on the result are typed from that shape.
 
 ## Testing
 

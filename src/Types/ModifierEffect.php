@@ -24,4 +24,10 @@ enum ModifierEffect
 
     /** `integer(strict: true)` on a numeric base. */
     case StrictInteger;
+
+    /** `format()` whose output is never a number, so only a string matches it. */
+    case DateFormat;
+
+    /** `format()` that an int or float can match too, such as `format('Y')`. */
+    case NumericDateFormat;
 }

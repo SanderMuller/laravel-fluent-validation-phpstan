@@ -22,6 +22,7 @@ final readonly class RuleChainModifiers
     public function __construct(
         private CallArguments $arguments,
         private RuleArgumentClassifier $ruleArguments,
+        private DateFormatClassifier $dateFormats,
     ) {}
 
     /**
@@ -50,6 +51,17 @@ final readonly class RuleChainModifiers
         'negative' => true, 'nonnegative' => true, 'nonpositive' => true,
         // BooleanRule
         'accepted' => true, 'acceptedif' => true, 'declined' => true, 'declinedif' => true,
+        // FileRule, ImageRule
+        'extensions' => true, 'mimes' => true, 'mimetypes' => true, 'allowsvg' => true, 'dimensions' => true,
+        'width' => true, 'height' => true, 'minwidth' => true, 'maxwidth' => true, 'minheight' => true,
+        'maxheight' => true, 'ratio' => true,
+        // ArrayRule
+        'each' => true, 'list' => true, 'requiredarraykeys' => true, 'contains' => true, 'doesntcontain' => true,
+        // DateRule
+        'beforetoday' => true, 'aftertoday' => true, 'todayorbefore' => true, 'todayorafter' => true,
+        'past' => true, 'future' => true, 'noworpast' => true, 'noworfuture' => true, 'before' => true,
+        'after' => true, 'beforeorequal' => true, 'afterorequal' => true, 'betweenorequal' => true,
+        'dateequals' => true,
     ];
 
     /**
@@ -88,12 +100,28 @@ final readonly class RuleChainModifiers
         }
 
         return new FieldRuleChain(
-            in_array(ModifierEffect::Opaque, $effects, true) ? null : $base,
+            $this->effectiveBase($base, $effects),
             $strictInteger || in_array(ModifierEffect::StrictInteger, $effects, true),
             in_array(ModifierEffect::Required, $effects, true),
             in_array(ModifierEffect::Nullable, $effects, true),
             in_array(ModifierEffect::Conditional, $effects, true),
+            each: $this->arguments->lastCallValue($hops, 'each', 'rules', 0),
         );
+    }
+
+    /**
+     * @param  FieldRuleChain::BASE_*|null  $base
+     * @param  list<ModifierEffect>  $effects
+     * @return FieldRuleChain::BASE_*|null
+     */
+    private function effectiveBase(?string $base, array $effects): ?string
+    {
+        return match (true) {
+            in_array(ModifierEffect::Opaque, $effects, true) => null,
+            in_array(ModifierEffect::NumericDateFormat, $effects, true) => FieldRuleChain::BASE_NUMERIC_DATE,
+            in_array(ModifierEffect::DateFormat, $effects, true) => FieldRuleChain::BASE_FORMATTED_DATE,
+            default => $base,
+        };
     }
 
     /**
@@ -123,11 +151,12 @@ final readonly class RuleChainModifiers
         return match (true) {
             $name === 'required' => ModifierEffect::Required,
             $name === 'nullable' => ModifierEffect::Nullable,
+            isset(self::CONSTRAINTS[$name]) => ModifierEffect::Constraint,
             $this->isConditional($name) => ModifierEffect::Conditional,
+            $name === 'format' && $base === FieldRuleChain::BASE_DATE => $this->dateFormats->classify($hop, $scope),
             $name === 'integer' && $base === FieldRuleChain::BASE_NUMERIC => $this->arguments->isTrue($hop, 'strict', 0, $scope)
                 ? ModifierEffect::StrictInteger
                 : ModifierEffect::Constraint,
-            isset(self::CONSTRAINTS[$name]) => ModifierEffect::Constraint,
             default => ModifierEffect::Opaque,
         };
     }

@@ -28,6 +28,11 @@ final readonly class RuleChainReader
         'numeric' => FieldRuleChain::BASE_NUMERIC,
         'integer' => FieldRuleChain::BASE_NUMERIC,
         'boolean' => FieldRuleChain::BASE_BOOLEAN,
+        'file' => FieldRuleChain::BASE_FILE,
+        'image' => FieldRuleChain::BASE_FILE,
+        'array' => FieldRuleChain::BASE_ARRAY,
+        'list' => FieldRuleChain::BASE_ARRAY,
+        'date' => FieldRuleChain::BASE_DATE,
     ];
 
     public function __construct(

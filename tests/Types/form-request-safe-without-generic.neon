@@ -1,0 +1,6 @@
+includes:
+    - form-request-validated.neon
+
+parameters:
+    stubFiles:
+        - stubs/generic/ValidatedInputWithoutTemplate.stub
