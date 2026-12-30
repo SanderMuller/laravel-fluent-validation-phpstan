@@ -25,9 +25,28 @@ final readonly class RuleChainReader
     /** @var array<string, FieldRuleChain::BASE_*> */
     private const array BASES = [
         'string' => FieldRuleChain::BASE_STRING,
+        'email' => FieldRuleChain::BASE_STRING,
+        'password' => FieldRuleChain::BASE_STRING,
+        'url' => FieldRuleChain::BASE_STRING,
+        'httpurl' => FieldRuleChain::BASE_STRING,
+        'uuid' => FieldRuleChain::BASE_STRING,
+        'ulid' => FieldRuleChain::BASE_STRING,
+        'ip' => FieldRuleChain::BASE_STRING,
+        'ipv4' => FieldRuleChain::BASE_STRING,
+        'ipv6' => FieldRuleChain::BASE_STRING,
+        'macaddress' => FieldRuleChain::BASE_STRING,
+        'json' => FieldRuleChain::BASE_STRING,
+        'timezone' => FieldRuleChain::BASE_STRING,
+        'hexcolor' => FieldRuleChain::BASE_STRING,
+        'activeurl' => FieldRuleChain::BASE_STRING,
+        'regex' => FieldRuleChain::BASE_STRING,
+        'datetime' => FieldRuleChain::BASE_STRING,
         'numeric' => FieldRuleChain::BASE_NUMERIC,
         'integer' => FieldRuleChain::BASE_NUMERIC,
         'boolean' => FieldRuleChain::BASE_BOOLEAN,
+        'accepted' => FieldRuleChain::BASE_ACCEPTED,
+        'declined' => FieldRuleChain::BASE_DECLINED,
+        'enum' => FieldRuleChain::BASE_ENUM,
         'file' => FieldRuleChain::BASE_FILE,
         'image' => FieldRuleChain::BASE_FILE,
         'array' => FieldRuleChain::BASE_ARRAY,
@@ -39,6 +58,7 @@ final readonly class RuleChainReader
         private FactoryInspector $factoryInspector,
         private RuleChainModifiers $modifiers,
         private CallArguments $arguments,
+        private EnumValueReader $enumValues,
     ) {}
 
     public function read(Expr $expr, Scope $scope): ?FieldRuleChain
@@ -77,18 +97,28 @@ final readonly class RuleChainReader
         $baseName = $this->methodName($baseCall);
 
         return $this->modifiers->read(
-            $this->base($baseCall, $baseName, $scope),
+            $this->base($baseCall, $baseName, $hops, $scope),
             $baseName === 'integer' && $this->arguments->isTrue($baseCall, 'strict', 2, $scope),
             $hops,
             $scope,
+            $baseName === 'enum' ? $this->enumValues->read($baseCall, $scope) : null,
         );
     }
 
     /**
+     * `acceptedIf()` replaces the `accepted` rule, so any value can pass then.
+     * `declinedIf()` does the same.
+     *
+     * @param  list<MethodCall>  $hops
      * @return FieldRuleChain::BASE_*|null
      */
-    private function base(StaticCall|MethodCall $call, ?string $name, Scope $scope): ?string
+    private function base(StaticCall|MethodCall $call, ?string $name, array $hops, Scope $scope): ?string
     {
+        if (in_array($name, ['accepted', 'declined'], true)
+            && array_any($hops, fn (MethodCall $hop): bool => $this->methodName($hop) === "{$name}if")) {
+            return null;
+        }
+
         if ($name === 'array' && $this->arguments->mayHaveValue($call, 'keys', 0, $scope)) {
             return FieldRuleChain::BASE_KEYED_ARRAY;
         }

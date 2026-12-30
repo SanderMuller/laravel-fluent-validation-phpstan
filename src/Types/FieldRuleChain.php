@@ -9,8 +9,10 @@ use PHPStan\Type\Accessory\AccessoryNumericStringType;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\BenevolentUnionType;
 use PHPStan\Type\BooleanType;
+use PHPStan\Type\Constant\ConstantBooleanType;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
+use PHPStan\Type\ConstantTypeHelper;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\IntersectionType;
@@ -33,7 +35,17 @@ final readonly class FieldRuleChain
 
     public const string BASE_NUMERIC = 'numeric';
 
+    /** The plain `integer` rule, which also accepts `true`. */
+    public const string BASE_PLAIN_INTEGER = 'plain-integer';
+
     public const string BASE_BOOLEAN = 'boolean';
+
+    public const string BASE_ACCEPTED = 'accepted';
+
+    public const string BASE_DECLINED = 'declined';
+
+    /** An enum, whose values are in `$enumValues`. */
+    public const string BASE_ENUM = 'enum';
 
     public const string BASE_FILE = 'file';
 
@@ -67,6 +79,7 @@ final readonly class FieldRuleChain
         private bool $conditional,
         private bool $present = false,
         public ?Expr $each = null,
+        private ?Type $enumValues = null,
     ) {}
 
     /**
@@ -80,7 +93,7 @@ final readonly class FieldRuleChain
 
     public function isOptional(): bool
     {
-        return ! $this->required && ! $this->present || $this->conditional;
+        return ! $this->isRequired() && ! $this->present || $this->conditional;
     }
 
     /**
@@ -99,7 +112,7 @@ final readonly class FieldRuleChain
 
         $type = $this->baseType($this->base, $itemType ?? new MixedType(true));
 
-        if ($this->required) {
+        if ($this->isRequired()) {
             return $type;
         }
 
@@ -117,13 +130,10 @@ final readonly class FieldRuleChain
             self::BASE_STRING => $this->required
                 ? new IntersectionType([new StringType(), new AccessoryNonEmptyStringType()])
                 : new StringType(),
-            self::BASE_NUMERIC => $this->strictInteger
+            self::BASE_NUMERIC => $this->strictInteger ? new IntegerType() : $this->numericType(),
+            self::BASE_PLAIN_INTEGER => $this->strictInteger
                 ? new IntegerType()
-                : TypeCombinator::union(
-                    new IntegerType(),
-                    new FloatType(),
-                    new IntersectionType([new StringType(), new AccessoryNumericStringType()]),
-                ),
+                : TypeCombinator::union($this->numericType(), new ConstantBooleanType(true)),
             self::BASE_BOOLEAN => TypeCombinator::union(
                 new BooleanType(),
                 new ConstantIntegerType(0),
@@ -131,6 +141,9 @@ final readonly class FieldRuleChain
                 new ConstantStringType('0'),
                 new ConstantStringType('1'),
             ),
+            self::BASE_ACCEPTED => $this->oneOf(true, 1, '1', 'yes', 'on', 'true'),
+            self::BASE_DECLINED => $this->oneOf(false, 0, '0', 'no', 'off', 'false'),
+            self::BASE_ENUM => $this->enumValues ?? new MixedType(),
             self::BASE_FILE => new ObjectType(UploadedFile::class),
             self::BASE_ARRAY, self::BASE_KEYED_ARRAY => new ArrayType(
                 new BenevolentUnionType([new IntegerType(), new StringType()]),
@@ -139,5 +152,27 @@ final readonly class FieldRuleChain
             self::BASE_DATE => new MixedType(),
             self::BASE_NUMERIC_DATE => TypeCombinator::union(new IntegerType(), new FloatType(), new StringType()),
         };
+    }
+
+    /**
+     * `accepted` and `declined` reject an absent or blank value themselves.
+     */
+    private function isRequired(): bool
+    {
+        return $this->required || in_array($this->base, [self::BASE_ACCEPTED, self::BASE_DECLINED], true);
+    }
+
+    private function numericType(): Type
+    {
+        return TypeCombinator::union(
+            new IntegerType(),
+            new FloatType(),
+            new IntersectionType([new StringType(), new AccessoryNumericStringType()]),
+        );
+    }
+
+    private function oneOf(bool|int|string ...$values): Type
+    {
+        return TypeCombinator::union(...array_map(ConstantTypeHelper::getTypeFromValue(...), $values));
     }
 }

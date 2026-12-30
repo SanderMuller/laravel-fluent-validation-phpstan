@@ -119,7 +119,7 @@ function ruleSetFromSchemaBuilder(array $data, FluentSchema $rules): void
 function ruleSetFromRequiredPresence(array $data): void
 {
     $validated = RuleSet::from([
-        'role' => FluentRule::enum(RuleSetFromRole::class)->required(),
+        'field' => FluentRule::field()->required(),
         'password' => FluentRule::string()->required()->notIn(['secret'])->rule(Password::default())->confirmed(),
         'closure' => FluentRule::string()->required()->rule(static fn (string $attribute, mixed $value, \Closure $fail): null => null),
         'stringRule' => FluentRule::string()->required()->rule('max:255|alpha'),
@@ -131,7 +131,7 @@ function ruleSetFromRequiredPresence(array $data): void
         'ruleStudlyRequired' => FluentRule::string()->rule(' Required '),
     ])->validate($data);
 
-    assertType('array{role: mixed, password: non-empty-string, closure: non-empty-string, stringRule: non-empty-string, arrayRule: float|int|numeric-string, nativeHop: mixed, ruleRequired: float|int|numeric-string, ruleNullable?: string|null, ruleUpperRequired?: string, ruleStudlyRequired: non-empty-string}', $validated);
+    assertType('array{field: mixed, password: non-empty-string, closure: non-empty-string, stringRule: non-empty-string, arrayRule: float|int|numeric-string, nativeHop: mixed, ruleRequired: float|int|numeric-string, ruleNullable?: string|null, ruleUpperRequired?: string, ruleStudlyRequired: non-empty-string}', $validated);
 }
 
 /**
@@ -194,7 +194,7 @@ function ruleSetFromStringRules(array $data): void
         'emptyToken' => 'required||string',
     ])->validate($data);
 
-    assertType("array{string: non-empty-string, count: float|int|numeric-string, strict: int, alias: float|int|numeric-string, active: 0|1|'0'|'1'|bool, optional?: string, nullable?: float|int|string|null, present: string, accepted: mixed, declined: mixed, list: non-empty-string, constant: non-empty-string, caseAndSpacing: non-empty-string, upperRequired?: string, upperPresent?: string, upperAccepted?: mixed, conflicting: mixed, unknownRule: non-empty-string, emptyToken: non-empty-string}", $validated);
+    assertType("array{string: non-empty-string, count: float|int|numeric-string|true, strict: int, alias: float|int|numeric-string|true, active: 0|1|'0'|'1'|bool, optional?: string, nullable?: float|int|string|true|null, present: string, accepted: mixed, declined: mixed, list: non-empty-string, constant: non-empty-string, caseAndSpacing: non-empty-string, upperRequired?: string, upperPresent?: string, upperAccepted?: mixed, conflicting: mixed, unknownRule: non-empty-string, emptyToken: non-empty-string}", $validated);
 }
 
 /**
@@ -446,4 +446,87 @@ function ruleSetFromRawArrays(array $data, FluentSchema $rules, array $keys, arr
     ])->validate($data);
 
     assertType('array{keys?: array<mixed>, certain: array<mixed>, named: array<mixed>, spreadKeys: array<mixed>, arrayable: array<mixed>, noKeys: array<array{id: int}>, nullKeys: array<array{id: int}>, spreadEach?: mixed}', $validated);
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromStringFormats(array $data, FluentSchema $rules): void
+{
+    $validated = RuleSet::from([
+        'email' => FluentRule::email()->required()->rfcCompliant()->strict()->validateMxRecord()->preventSpoofing()->withNativeValidation()->max(255),
+        'password' => FluentRule::password(8)->required()->letters()->mixedCase()->numbers()->symbols()->uncompromised()->confirmed(),
+        'url' => FluentRule::url()->required(),
+        'uuid' => $rules->uuid()->required(),
+        'regex' => FluentRule::regex('/^a/')->required(),
+        'at' => FluentRule::dateTime()->required()->after('today'),
+        'otherFormat' => FluentRule::dateTime()->required()->format('Y'),
+        'optional' => FluentRule::email()->nullable(),
+    ])->validate($data);
+
+    assertType('array{email: non-empty-string, password: non-empty-string, url: non-empty-string, uuid: non-empty-string, regex: non-empty-string, at: non-empty-string, otherFormat: mixed, optional?: string|null}', $validated);
+}
+
+/**
+ * `accepted` and `declined` reject an absent or null value themselves.
+ * `acceptedIf()` replaces `accepted`, and then any value can pass.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromAccepted(array $data): void
+{
+    $validated = RuleSet::from([
+        'terms' => FluentRule::accepted()->nullable(),
+        'tracking' => FluentRule::declined(),
+        'sometimes' => FluentRule::accepted()->sometimes(),
+        'acceptedIf' => FluentRule::accepted()->acceptedIf('terms', '1'),
+        'declinedIf' => FluentRule::declined()->declinedIf('terms', '1')->required(),
+    ])->validate($data);
+
+    assertType("array{terms: 1|'1'|'on'|'true'|'yes'|true, tracking: 0|'0'|'false'|'no'|'off'|false, sometimes?: 1|'1'|'on'|'true'|'yes'|true, acceptedIf?: mixed, declinedIf: mixed}", $validated);
+}
+
+/**
+ * Laravel passes the raw value to `tryFrom()`, which converts a scalar to the
+ * backing type.
+ *
+ * @param  array<string, mixed>  $data
+ * @param  class-string<\BackedEnum>  $unknown
+ */
+function ruleSetFromEnums(array $data, FluentSchema $rules, string $unknown, bool $flag): void
+{
+    $validated = RuleSet::from([
+        'word' => FluentRule::enum(WordEnum::class)->required(),
+        'schema' => $rules->enum(label: 'Word', type: WordEnum::class)->required(),
+        'digit' => FluentRule::enum(DigitStringEnum::class)->required(),
+        'empty' => FluentRule::enum(EmptyValueEnum::class)->required(),
+        'int' => FluentRule::enum(IntEnum::class)->required(),
+        'flag' => FluentRule::enum(FlagEnum::class)->required(),
+        'optional' => FluentRule::enum(WordEnum::class)->nullable(),
+        'optionalInt' => FluentRule::enum(IntEnum::class),
+        'unknown' => FluentRule::enum($unknown)->required(),
+        'either' => FluentRule::enum($flag ? WordEnum::class : IntEnum::class)->required(),
+        'constraint' => FluentRule::string()->enum(WordEnum::class)->required(),
+    ])->validate($data);
+
+    assertType("array{word: 'draft'|'published', schema: 'draft'|'published', digit: ''|'0'|'1'|'x'|bool|float|int, empty: ''|'y', int: 2|5|float|numeric-string, flag: 0|1|bool|float|numeric-string, optional?: string|null, optionalInt?: 2|5|float|string, unknown: mixed, either: mixed, constraint: non-empty-string}", $validated);
+}
+
+/**
+ * The plain `integer` rule accepts `true`, unless `numeric` or `strict` rejects
+ * it.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromPlainIntegers(array $data): void
+{
+    $validated = RuleSet::from([
+        'integer' => 'required|integer',
+        'int' => ['required', 'int'],
+        'numeric' => 'required|numeric|integer',
+        'strict' => 'required|integer:strict',
+        'optional' => 'integer',
+    ])->validate($data);
+
+    assertType('array{integer: float|int|numeric-string|true, int: float|int|numeric-string|true, numeric: float|int|numeric-string, strict: int, optional?: float|int|string|true}', $validated);
 }

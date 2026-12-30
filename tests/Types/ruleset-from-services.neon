@@ -8,6 +8,8 @@ services:
     -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\DateFormatClassifier
     -
+        class: SanderMuller\LaravelFluentValidationPhpstan\Types\EnumValueReader
+    -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\RuleChainModifiers
     -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\RuleChainReader

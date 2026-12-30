@@ -29,14 +29,14 @@ final class SchemaValidatedRequest extends FormRequest
 
     public function handle(): void
     {
-        assertType('array{name: non-empty-string, age?: float|int|string, role: mixed}', $this->validated());
+        assertType('array{name: non-empty-string, age?: float|int|string, role: \'owner\'}', $this->validated());
     }
 }
 
 function schemaValidated(SchemaValidatedRequest $request, \Closure $closure): void
 {
-    assertType('array{name: non-empty-string, age?: float|int|string, role: mixed}', $request->validated());
-    assertType('array{name: non-empty-string, age?: float|int|string, role: mixed}', $request->validated(null));
+    assertType('array{name: non-empty-string, age?: float|int|string, role: \'owner\'}', $request->validated());
+    assertType('array{name: non-empty-string, age?: float|int|string, role: \'owner\'}', $request->validated(null));
     assertType('non-empty-string', $request->validated('name'));
     assertType('float|int|string|null', $request->validated('age'));
     assertType('float|int|string|false', $request->validated('age', false));
@@ -127,7 +127,7 @@ final class MixedRulesRequest extends FormRequest
 
 function mixedRules(MixedRulesRequest $request): void
 {
-    assertType('array{name: non-empty-string, note?: string, plain: non-empty-string, list?: float|int|string|null, role: non-empty-string, excluded?: non-empty-string}', $request->validated());
+    assertType('array{name: non-empty-string, note?: string, plain: non-empty-string, list?: float|int|string|true|null, role: non-empty-string, excluded?: non-empty-string}', $request->validated());
     assertType('non-empty-string', $request->validated('plain'));
 }
 
