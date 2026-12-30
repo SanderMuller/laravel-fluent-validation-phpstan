@@ -2,6 +2,30 @@
 
 All notable changes to `laravel-fluent-validation-phpstan` will be documented in this file.
 
+## 0.6.0 - 2026-12-30
+
+### Breaking
+
+- Raised the minimum PHP version to 8.4. On PHP 8.3, stay on `^0.5`.
+
+### Added
+
+- Added types for `file()`, `image()`, `array()`, `list()` and `date()->format()` in `validated()` and `RuleSet::from()` shapes (#31).
+- Added item types for literal `each()` rules, such as `array<array{id: int}>` (#31).
+- Added the `validated()` shape to `$request->safe()` on fluent form requests (#31).
+  Requires a `laravel-fluent-validation` release after 1.61.4. On older releases `safe()` keeps its declared type.
+
+### Changed
+
+- Values that were `mixed` now have a type, so PHPStan can report new errors (#31).
+- A required array becomes an optional key when its `each()` rules can leave nothing (#31).
+
+### Internal
+
+- CI now tests PHP 8.4, 8.5 and 8.6 (#24).
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-phpstan/compare/0.5.2...0.6.0
+
 ## 0.5.2 - 2026-12-07
 
 <!-- verified-sha: c0072cb0f0f94beca0ef7d9f559215084df5eb8f -->
