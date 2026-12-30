@@ -4,7 +4,7 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/sandermuller/laravel-fluent-validation-phpstan/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/sandermuller/laravel-fluent-validation-phpstan/actions/workflows/run-tests.yml)
 [![PHPStan](https://img.shields.io/github/actions/workflow/status/sandermuller/laravel-fluent-validation-phpstan/phpstan.yml?branch=main&label=phpstan&style=flat-square)](https://github.com/sandermuller/laravel-fluent-validation-phpstan/actions/workflows/phpstan.yml)
 [![Total Downloads](https://img.shields.io/packagist/dt/sandermuller/laravel-fluent-validation-phpstan.svg?style=flat-square)](https://packagist.org/packages/sandermuller/laravel-fluent-validation-phpstan)
-[![License](https://img.shields.io/packagist/l/sandermuller/laravel-fluent-validation-phpstan.svg?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/packagist/l/sandermuller/laravel-fluent-validation-phpstan.svg?style=flat-square)](LICENSE.md)
 
 PHPStan rules that flag misuse of [`sandermuller/laravel-fluent-validation`](https://github.com/sandermuller/laravel-fluent-validation) in consumer projects.
 
@@ -20,7 +20,7 @@ PHPStan rules that flag misuse of [`sandermuller/laravel-fluent-validation`](htt
 |---|---|
 | `^0.1` | `^1.19` |
 | `^0.4` | `^1.19`, and `^1.36` for the [`RuleSet::from()` validated shape](#rulesetfrom-validated-shape) |
-| `^0.6` | as `^0.4`, and a release after `1.61.4` for the [`safe()` shape](#safe-on-fluent-formrequests) |
+| `^0.6`, `^0.7` | as `^0.4`, and `^1.62` for the [`safe()` shape](#safe-on-fluent-formrequests) |
 
 ## Installation
 
@@ -189,7 +189,8 @@ $data = RuleSet::from([
 - `each()` reads its literal rules the same way, for a keyed array and for a single rule. When no item is sure to keep a value, for example because every key inside is optional, the array's own key is optional too, even with `required()`: Laravel drops an array whose nested rules leave nothing. When every nested rule can be excluded, the items are `mixed`.
 - `array(['a', 'b'])->each([...])` types its items as `mixed`, because Laravel keeps the raw items of an array with allowed keys.
 - `file()` and `image()` read as `UploadedFile`, which a form request always holds for an upload. The rule itself also accepts any other Symfony `File`, for example one passed to `RuleSet::validate()`.
-- `enum()` holds the raw value, not the enum. Laravel converts a scalar to the backing type first, so an int-backed enum also accepts `2.0` and `'2'`, `true` when a case is `1`, and `false` when a case is `0`. Cast before you build an int-backed enum: `Level::from((int) $data['level'])`. The rule also accepts an enum instance or a `Stringable`, which the type leaves out. User input never holds one, but your own code can add one, for example in `validationData()`, in a merged nested array or in data passed to `RuleSet::validate()`.
+- `enum()` holds the raw value, not the enum. Laravel converts a scalar to the backing type first, so an int-backed enum also accepts `2.0` and `'2'`, `true` when a case is `1`, and `false` when a case is `0`. Cast before you build an int-backed enum: `Level::from((int) $data['level'])`.
+- The `enum()` type leaves out an enum instance and a `Stringable`, which the rule accepts. User input never holds one, but your own code can add one, for example in `validationData()`, in a merged nested array or in data passed to `RuleSet::validate()`.
 - `acceptedIf()` and `declinedIf()` replace the base rule, so the value is `mixed` and the key optional.
 - `children()`, `addEachRule()` and `mergeEachRules()` type the array as `mixed`.
 - Any other base (`field()`, `anyOf()`) or an unlisted constraint method types the value as `mixed`, but `required()` still keeps the key present.
@@ -233,7 +234,7 @@ $request->validated('duration', 0);  // float|int|string
 
 ### `safe()` on fluent FormRequests
 
-`$request->safe()` resolves to `ValidatedInput<array{...}>` with the shape `validated()` gets, under the same conditions. It needs a `laravel-fluent-validation` release whose `ValidatedInput` is generic; on any other release `safe()` keeps its declared type. With [`calebdw/phpstan-laravel`](https://github.com/calebdw/phpstan-laravel) installed, `input()`, `only()`, `except()`, `collect()` and property and array access on the result are typed from that shape. When `rules()` returns an array, phpstan-laravel adds its own reading of it, in which a fluent rule is `mixed`, so reads of those fields stay `mixed`. Use `schema()`, or return a `RuleSet`.
+`$request->safe()` resolves to `ValidatedInput<array{...}>` with the shape `validated()` gets, under the same conditions. It needs `laravel-fluent-validation` 1.62 or later; on an older release `safe()` keeps its declared type. With [`calebdw/phpstan-laravel`](https://github.com/calebdw/phpstan-laravel) installed, `input()`, `only()`, `except()`, `collect()` and property and array access on the result are typed from that shape. When `rules()` returns an array, phpstan-laravel adds its own reading of it, in which a fluent rule is `mixed`, so reads of those fields stay `mixed`. Use `schema()`, or return a `RuleSet`.
 
 ## Testing
 
