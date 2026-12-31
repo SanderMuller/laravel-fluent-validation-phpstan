@@ -3,7 +3,6 @@
 namespace SanderMuller\LaravelFluentValidationPhpstan\Types;
 
 use Illuminate\Http\UploadedFile;
-use PhpParser\Node\Expr;
 use PHPStan\Type\Accessory\AccessoryNonEmptyStringType;
 use PHPStan\Type\Accessory\AccessoryNumericStringType;
 use PHPStan\Type\ArrayType;
@@ -69,7 +68,7 @@ final readonly class FieldRuleChain
      * @param  bool  $required  a plain `required()`, which rejects null and blank strings whenever the key is validated
      * @param  bool  $conditional  a modifier that can leave the key out of `validated()` even alongside `required()`
      * @param  bool  $present  a plain `present` rule, which keeps the key but lets a blank string through
-     * @param  Expr|null  $each  the argument of `each()`, which {@see ValidatedShapeResolver} resolves
+     * @param  NestedRules  $nested  the item and child rules, which {@see ValidatedShapeResolver} resolves
      */
     public function __construct(
         private ?string $base,
@@ -78,7 +77,7 @@ final readonly class FieldRuleChain
         private bool $nullable,
         private bool $conditional,
         private bool $present = false,
-        public ?Expr $each = null,
+        public NestedRules $nested = new NestedRules(),
         private ?Type $enumValues = null,
     ) {}
 
@@ -119,6 +118,20 @@ final readonly class FieldRuleChain
         $type = TypeCombinator::union($type, new StringType());
 
         return $this->nullable ? TypeCombinator::addNull($type) : $type;
+    }
+
+    public function allowsNull(): bool
+    {
+        return $this->nullable && ! $this->required;
+    }
+
+    /**
+     * Whether an array can hold items that its `children()` do not describe: it
+     * has allowed keys or `each()` rules too, or its value cannot be read.
+     */
+    public function hasOtherItems(): bool
+    {
+        return $this->base !== self::BASE_ARRAY || $this->nested->each !== [];
     }
 
     /**

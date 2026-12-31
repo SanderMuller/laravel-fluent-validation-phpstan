@@ -1,0 +1,77 @@
+<?php declare(strict_types=1);
+
+namespace SanderMuller\LaravelFluentValidationPhpstan\Types;
+
+use PhpParser\Node\ArrayItem;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Identifier;
+
+/**
+ * Collects the nested rules from the hops of an `array()` chain, in the order
+ * the chain runs: `each()` and `children()` replace what came before,
+ * `addEachRule()` and `mergeEachRules()` extend it, and `withoutEachRules()`
+ * drops all of it.
+ */
+final readonly class NestedRulesReader
+{
+    public function __construct(private CallArguments $arguments) {}
+
+    /**
+     * Null when an argument is spread, because these rules decide whether the
+     * key stays.
+     *
+     * @param  list<MethodCall>  $hops  outermost first
+     */
+    public function read(array $hops): ?NestedRules
+    {
+        $nested = new NestedRules();
+
+        foreach (array_reverse($hops) as $hop) {
+            $nested = $this->apply($hop, $nested);
+
+            if (! $nested instanceof NestedRules) {
+                return null;
+            }
+        }
+
+        return $nested;
+    }
+
+    private function apply(MethodCall $hop, NestedRules $nested): ?NestedRules
+    {
+        $method = $hop->name instanceof Identifier ? $hop->name->toLowerString() : null;
+
+        if ($method === 'withouteachrules') {
+            return new NestedRules();
+        }
+
+        if (! in_array($method, ['each', 'addeachrule', 'mergeeachrules', 'children'], true)) {
+            return $nested;
+        }
+
+        $rules = $method === 'addeachrule' ? $this->addedRule($hop) : $this->arguments->value($hop, 'rules', 0);
+
+        if (! $rules instanceof Expr) {
+            return null;
+        }
+
+        return match ($method) {
+            'children' => new NestedRules($nested->each, $rules),
+            'each' => new NestedRules([$rules], $nested->children),
+            default => new NestedRules([...$nested->each, $rules], $nested->children),
+        };
+    }
+
+    /**
+     * `addEachRule('id', $rule)` as the array `['id' => $rule]`.
+     */
+    private function addedRule(MethodCall $hop): ?Array_
+    {
+        $key = $this->arguments->value($hop, 'key', 0);
+        $rule = $this->arguments->value($hop, 'rule', 1);
+
+        return $key instanceof Expr && $rule instanceof Expr ? new Array_([new ArrayItem($rule, $key)]) : null;
+    }
+}

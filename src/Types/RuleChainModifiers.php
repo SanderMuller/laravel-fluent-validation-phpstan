@@ -2,7 +2,6 @@
 
 namespace SanderMuller\LaravelFluentValidationPhpstan\Types;
 
-use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
@@ -17,9 +16,9 @@ use PHPStan\Type\Type;
  * `exclude` behind the analyser's back; a macro or a dynamic name makes the
  * whole chain unreadable. The value keeps its base type only while every hop
  * is a known constraint from the allowlist below; any other native hop leaves
- * the key's presence intact but reads its value as `mixed`. Two hops differ:
- * `format()` on a date replaces the base type, and an `each()` whose argument
- * cannot be read makes the chain unreadable.
+ * the key's presence intact but reads its value as `mixed`. Two kinds of hop
+ * differ: `format()` on a date replaces the base type, and nested rules in a
+ * spread argument make the chain unreadable.
  */
 final readonly class RuleChainModifiers
 {
@@ -27,6 +26,7 @@ final readonly class RuleChainModifiers
         private CallArguments $arguments,
         private RuleArgumentClassifier $ruleArguments,
         private DateFormatClassifier $dateFormats,
+        private NestedRulesReader $nestedRules,
     ) {}
 
     /**
@@ -66,7 +66,7 @@ final readonly class RuleChainModifiers
         'width' => true, 'height' => true, 'minwidth' => true, 'maxwidth' => true, 'minheight' => true,
         'maxheight' => true, 'ratio' => true,
         // ArrayRule
-        'each' => true, 'list' => true, 'requiredarraykeys' => true, 'contains' => true, 'doesntcontain' => true,
+        'each' => true, 'addeachrule' => true, 'mergeeachrules' => true, 'children' => true, 'list' => true, 'requiredarraykeys' => true, 'contains' => true, 'doesntcontain' => true,
         // DateRule
         'beforetoday' => true, 'aftertoday' => true, 'todayorbefore' => true, 'todayorafter' => true,
         'past' => true, 'future' => true, 'noworpast' => true, 'noworfuture' => true, 'before' => true,
@@ -97,6 +97,13 @@ final readonly class RuleChainModifiers
      */
     public function read(?string $base, bool $strictInteger, array $hops, Scope $scope, ?Type $enumValues): ?FieldRuleChain
     {
+        $isArray = in_array($base, [FieldRuleChain::BASE_ARRAY, FieldRuleChain::BASE_KEYED_ARRAY], true);
+        $nested = $isArray ? $this->nestedRules->read($hops) : new NestedRules();
+
+        if (! $nested instanceof NestedRules) {
+            return null;
+        }
+
         $effects = [];
 
         foreach ($hops as $hop) {
@@ -115,7 +122,7 @@ final readonly class RuleChainModifiers
             in_array(ModifierEffect::Required, $effects, true),
             in_array(ModifierEffect::Nullable, $effects, true),
             in_array(ModifierEffect::Conditional, $effects, true),
-            each: $this->arguments->lastCallValue($hops, 'each', 'rules', 0),
+            nested: $nested,
             enumValues: $enumValues,
         );
     }
@@ -144,11 +151,6 @@ final readonly class RuleChainModifiers
         $name = $this->methodName($hop);
 
         if ($name === null || isset(self::UNREADABLE[$name]) || ! $this->isNativeRuleMethod($hop, $name, $scope)) {
-            return null;
-        }
-
-        // The rules in `each(...$args)` decide whether the key stays, and they cannot be read.
-        if ($name === 'each' && ! $this->arguments->value($hop, 'rules', 0) instanceof Expr) {
             return null;
         }
 
