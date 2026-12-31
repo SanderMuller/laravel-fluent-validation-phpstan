@@ -233,6 +233,7 @@ $request->validated('duration', 0);  // float|int|string
   - it overrides `passedValidation()`, `validated()`, `validator()`, `createDefaultValidator()` or `getValidatorInstance()`.
 - `prepareForValidation()` only changes the input the rules then check, so it doesn't stop the inference.
 - A value that depends on `$this` reads as an optional `mixed`.
+- With [`calebdw/phpstan-laravel`](https://github.com/calebdw/phpstan-laravel) installed, a fluent rule in a `rules()` method that returns an array reads as an optional `mixed`, because that package adds its own reading. Use `schema()`, or return a `RuleSet`.
 - PHPStan can't connect `$request->has('key')` to `validated()`, so an optional key still reads as `T|null` after such a guard. Pass a default, `validated('key', $fallback)`, or make the rule `required()` when the key is always sent.
 
 ### `safe()` on fluent FormRequests
