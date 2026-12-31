@@ -10,6 +10,10 @@ services:
     -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\EnumValueReader
     -
+        class: SanderMuller\LaravelFluentValidationPhpstan\Types\NestedRulesReader
+    -
+        class: SanderMuller\LaravelFluentValidationPhpstan\Types\ArrayWithChildren
+    -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\RuleChainModifiers
     -
         class: SanderMuller\LaravelFluentValidationPhpstan\Types\RuleChainReader

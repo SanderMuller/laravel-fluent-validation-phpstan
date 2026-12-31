@@ -351,7 +351,7 @@ function ruleSetFromArrays(array $data): void
         'children' => FluentRule::array()->children(['a' => FluentRule::string()]),
     ])->validate($data);
 
-    assertType('array{plain: array<mixed>, list: array<mixed>, listHop: array<mixed>, optional?: array<mixed>|string|null, children?: mixed}', $validated);
+    assertType('array{plain: array<mixed>, list: array<mixed>, listHop: array<mixed>, optional?: array<mixed>|string|null, children?: array{a?: string}}', $validated);
 }
 
 /**
@@ -402,7 +402,74 @@ function ruleSetFromEachWithoutCertainItems(array $data, StringRuleHolder $holde
         'extended' => FluentRule::array()->required()->each(['id' => FluentRule::integer()->required()])->addEachRule('x', FluentRule::string()),
     ])->validate($data);
 
-    assertType('array{optionalChild?: array<array{note?: string}>, nestedOptional?: array<array<array{note?: string}>|string>, excludable?: array<mixed>, excludableItem?: array<mixed>, oneExcludable: array<array{id: int, note?: non-empty-string}>, unreadableItem?: array<mixed>, dottedChild?: array<mixed>, empty?: array<mixed>, extended: mixed}', $validated);
+    assertType('array{optionalChild?: array<array{note?: string}>, nestedOptional?: array<array<array{note?: string}>|string>, excludable?: array<mixed>, excludableItem?: array<mixed>, oneExcludable: array<array{id: int, note?: non-empty-string}>, unreadableItem?: array<mixed>, dottedChild?: array<mixed>, empty?: array<mixed>, extended: array<array{id: float|int|numeric-string, x?: string}>}', $validated);
+}
+
+/**
+ * A certain child makes the input fail without its array, so the array's key
+ * is certain without `required()`. When every child can be absent, the array
+ * can disappear, `required()` or not.
+ *
+ * @param  array<string, mixed>  $data
+ * @param  array<string, StringRule>  $children
+ * @param  array{array<string, StringRule>}  $spread
+ */
+function ruleSetFromChildren(array $data, FluentSchema $rules, array $children, array $spread, bool $flag): void
+{
+    $id = FluentRule::integer(strict: true)->required();
+
+    $validated = RuleSet::from([
+        'certain' => $rules->array()->nullable()->children(['id' => $rules->integer(strict: true)->required(), 'note' => FluentRule::string()]),
+        'optional' => FluentRule::array()->required()->children(['note' => FluentRule::string()]),
+        'nullable' => FluentRule::array()->nullable()->children(['note' => FluentRule::string()]),
+        'requiredNullable' => FluentRule::array()->required()->nullable()->children(['note' => FluentRule::string()]),
+        'conditional' => FluentRule::array()->sometimes()->children(['id' => FluentRule::integer(strict: true)->required()]),
+        'nested' => FluentRule::array()->children(['in' => FluentRule::array()->children(['id' => FluentRule::integer(strict: true)->required()])]),
+        'inEach' => FluentRule::array()->required()->each(['in' => FluentRule::array()->children(['id' => FluentRule::integer(strict: true)->required()])]),
+        'lastWins' => FluentRule::array()->children(['a' => FluentRule::string()->required()])->children(['b' => FluentRule::string()->required()]),
+    ])->validate($data);
+
+    assertType('array{certain: array{id: int, note?: string}, optional?: array{note?: string}, nullable?: array{note?: string}|null, requiredNullable?: array{note?: string}, conditional?: array{id: int}, nested: array{in: array{id: int}}, inEach: array<array{in: array{id: int}}>, lastWins: array{b: non-empty-string}}', $validated);
+
+    $raw = RuleSet::from([
+        'keys' => FluentRule::array(['id', 'x'])->children(['id' => FluentRule::integer(strict: true)->required()]),
+        'optionalKeys' => FluentRule::array(['id', 'x'])->required()->children(['id' => FluentRule::integer(strict: true)]),
+        'withEach' => FluentRule::array()->each(['a' => FluentRule::string()])->children(['id' => FluentRule::integer(strict: true)->required()]),
+        'excludable' => FluentRule::array()->required()->children(['id' => FluentRule::integer()->required()->excludeIf($flag)]),
+        'dotted' => FluentRule::array()->required()->children(['a.b' => FluentRule::string()->required()]),
+        'variable' => FluentRule::array()->required()->children($children),
+        'variableRule' => FluentRule::array()->required()->children(['id' => $id]),
+        'empty' => FluentRule::array()->required()->children([]),
+        'spread' => FluentRule::array()->required()->children(...$spread),
+        'dropped' => FluentRule::array()->children(['id' => FluentRule::integer()->required()])->withoutEachRules(),
+        'droppedOptional' => FluentRule::array()->required()->children(['note' => FluentRule::string()])->withoutEachRules(),
+        'field' => FluentRule::field()->required()->children(['id' => FluentRule::integer()]),
+    ])->validate($data);
+
+    assertType('array{keys: array<mixed>, optionalKeys?: array<mixed>, withEach: array<mixed>, excludable?: array<mixed>, dotted?: array<mixed>, variable?: array<mixed>, variableRule?: array<mixed>, empty?: array<mixed>, spread?: mixed, dropped?: mixed, droppedOptional: mixed, field: mixed}', $raw);
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ * @param  array<string, StringRule>  $more
+ * @param  array{string, StringRule}  $spread
+ */
+function ruleSetFromExtendedEach(array $data, array $more, array $spread, string $key): void
+{
+    $validated = RuleSet::from([
+        'added' => FluentRule::array()->required()->addEachRule('id', FluentRule::integer(strict: true)->required()),
+        'named' => FluentRule::array()->required()->addEachRule(rule: FluentRule::integer(strict: true)->required(), key: 'id'),
+        'merged' => FluentRule::array()->required()->each(['id' => FluentRule::string(), 'a' => FluentRule::string()->required()])
+            ->mergeEachRules(['id' => FluentRule::integer(strict: true)->required()]),
+        'replaced' => FluentRule::array()->required()->addEachRule('a', FluentRule::string())->each(['id' => FluentRule::integer(strict: true)->required()]),
+        'optional' => FluentRule::array()->required()->each(['id' => FluentRule::integer(strict: true)->required()])->mergeEachRules(['id' => FluentRule::integer(strict: true)]),
+        'variable' => FluentRule::array()->required()->each(['id' => FluentRule::integer()->required()])->mergeEachRules($more),
+        'variableKey' => FluentRule::array()->required()->each(['id' => FluentRule::integer()->required()])->addEachRule($key, FluentRule::string()),
+        'afterSingle' => FluentRule::array()->required()->each(FluentRule::string()->required())->mergeEachRules(['id' => FluentRule::integer()->required()]),
+        'spread' => FluentRule::array()->required()->each(['id' => FluentRule::integer()->required()])->addEachRule(...$spread),
+    ])->validate($data);
+
+    assertType('array{added: array<array{id: int}>, named: array<array{id: int}>, merged: array<array{id: int, a: non-empty-string}>, replaced: array<array{id: int}>, optional?: array<array{id?: int|string}>, variable?: array<mixed>, variableKey?: array<mixed>, afterSingle?: array<mixed>, spread?: mixed}', $validated);
 }
 
 /**

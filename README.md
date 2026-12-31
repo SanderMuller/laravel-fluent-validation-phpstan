@@ -180,6 +180,7 @@ $data = RuleSet::from([
 | `date()->format('Y')` | `int\|float\|string` | `int\|float\|string` |
 | `array()`, `list()` | `array<array-key, mixed>` | `array<array-key, mixed>\|string` |
 | `array()->each([...])` | `array<array-key, array{...}>` | `array<array-key, array{...}>\|string` |
+| `array()->children([...])` | `array{...}` | `array{...}` |
 
 - A key without `required()` is optional. It also admits `string`, because Laravel skips every non-implicit rule for a string that trims to empty, and `''` or `'  '` reaches `validated()` unchanged.
 - `nullable()` adds `null` only without `required()`, which rejects null.
@@ -192,7 +193,9 @@ $data = RuleSet::from([
 - `enum()` holds the raw value, not the enum. Laravel converts a scalar to the backing type first, so an int-backed enum also accepts `2.0` and `'2'`, `true` when a case is `1`, and `false` when a case is `0`. Cast before you build an int-backed enum: `Level::from((int) $data['level'])`.
 - The `enum()` type leaves out an enum instance and a `Stringable`, which the rule accepts. User input never holds one, but your own code can add one, for example in `validationData()`, in a merged nested array or in data passed to `RuleSet::validate()`.
 - `acceptedIf()` and `declinedIf()` replace the base rule, so the value is `mixed` and the key optional.
-- `children()`, `addEachRule()` and `mergeEachRules()` type the array as `mixed`.
+- `addEachRule()` and `mergeEachRules()` extend the `each()` shape, and a merged key replaces the earlier one.
+- With `children()`, the child rules decide whether the array's key is present. One child that is always there makes the key present, even without `required()`. When every child is optional, the key is optional too, even with `required()`.
+- `children()` together with `each()` or with allowed keys, as in `array(['a', 'b'])`, types the array as `array<array-key, mixed>`. `field()->children()` stays `mixed`, because Laravel keeps the unvalidated keys there.
 - Any other base (`field()`, `anyOf()`) or an unlisted constraint method types the value as `mixed`, but `required()` still keeps the key present.
 - A plain Laravel rule, such as `'required|string'` or `['required', 'string', Rule::in(['a', 'b'])]`, is read the same way: `required`, `accepted` and `declined` keep the key present and reject blank values, `present` keeps the key, the presence rules above make it optional, and one `string`, `integer`, `numeric` or `boolean` rule types the value. `integer` without `numeric` or `strict` also admits `true`, which Laravel accepts. Any other rule, or more than one type rule, types it as `mixed`. A fluent rule or a `Rule::when()` inside a list turns the key into an optional `mixed`.
 - `when()`, `unless()`, `whenInput()`, `Rule::when()`, a macro, a `rule()` argument that is not one literal value, or a value that is neither a literal `FluentRule::` (or `FluentSchema`) call nor a literal Laravel rule turns that key into an optional `mixed`.
@@ -230,6 +233,7 @@ $request->validated('duration', 0);  // float|int|string
   - it overrides `passedValidation()`, `validated()`, `validator()`, `createDefaultValidator()` or `getValidatorInstance()`.
 - `prepareForValidation()` only changes the input the rules then check, so it doesn't stop the inference.
 - A value that depends on `$this` reads as an optional `mixed`.
+- With [`calebdw/phpstan-laravel`](https://github.com/calebdw/phpstan-laravel) installed, a fluent rule in a `rules()` method that returns an array reads as an optional `mixed`, because that package adds its own reading. Use `schema()`, or return a `RuleSet`.
 - PHPStan can't connect `$request->has('key')` to `validated()`, so an optional key still reads as `T|null` after such a guard. Pass a default, `validated('key', $fallback)`, or make the rule `required()` when the key is always sent.
 
 ### `safe()` on fluent FormRequests

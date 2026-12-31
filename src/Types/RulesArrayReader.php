@@ -40,6 +40,30 @@ final readonly class RulesArrayReader
         return $chains;
     }
 
+    /**
+     * Several rules arrays as one, where a later array replaces the keys of an
+     * earlier one. Null when one of them is not a readable literal.
+     *
+     * @param  list<Expr>  $arrays
+     * @return array<string, FieldRuleChain|null>|null
+     */
+    public function readMerged(array $arrays, Scope $scope): ?array
+    {
+        $merged = [];
+
+        foreach ($arrays as $rules) {
+            $chains = $rules instanceof Array_ ? $this->read($rules, $scope) : null;
+
+            if ($chains === null) {
+                return null;
+            }
+
+            $merged = array_merge($merged, $chains);
+        }
+
+        return $merged;
+    }
+
     private function literalKey(Expr $key, Scope $scope): ?string
     {
         $constantStrings = $scope->getType($key)->getConstantStrings();

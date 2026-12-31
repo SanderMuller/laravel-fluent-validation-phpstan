@@ -62,21 +62,6 @@ final readonly class CallArguments
         return ! $type->isArray()->yes() || ! $type->isIterableAtLeastOnce()->no();
     }
 
-    /**
-     * @param  list<MethodCall>  $hops  outermost first
-     * @param  string  $method  lower-cased
-     */
-    public function lastCallValue(array $hops, string $method, string $name, int $position): ?Expr
-    {
-        foreach ($hops as $hop) {
-            if ($hop->name instanceof Identifier && $hop->name->toLowerString() === $method) {
-                return $this->value($hop, $name, $position);
-            }
-        }
-
-        return null;
-    }
-
     private function argMatches(Arg $arg, int $index, string $name, int $position): bool
     {
         if ($arg->name instanceof Identifier) {
