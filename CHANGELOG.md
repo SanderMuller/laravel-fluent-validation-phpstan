@@ -2,6 +2,23 @@
 
 All notable changes to `laravel-fluent-validation-phpstan` will be documented in this file.
 
+## 0.8.0 - 2026-12-31
+
+### Added
+
+- Added types for the child rules of `array()->children()`, `addEachRule()` and `mergeEachRules()` (#33).
+
+### Changed
+
+- Arrays with these child rules were `mixed` and now have a type, so PHPStan can report new errors (#33).
+- An array key with a `children()` rule that is always present is now certain, even without `required()` (#33).
+
+### Fixed
+
+- Fixed `array()->required()->children()` typing its key as always present when every child is optional (#33).
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-phpstan/compare/0.7.0...0.8.0
+
 ## 0.7.0 - 2026-12-30
 
 ### Added
