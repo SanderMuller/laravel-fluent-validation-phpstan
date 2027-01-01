@@ -3,6 +3,7 @@
 namespace SanderMuller\LaravelFluentValidationPhpstan\Types;
 
 use Illuminate\Http\UploadedFile;
+use PhpParser\Node\Expr;
 use PHPStan\Type\Accessory\AccessoryNonEmptyStringType;
 use PHPStan\Type\Accessory\AccessoryNumericStringType;
 use PHPStan\Type\ArrayType;
@@ -16,6 +17,7 @@ use PHPStan\Type\FloatType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\IntersectionType;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
@@ -71,6 +73,7 @@ final readonly class FieldRuleChain
      * @param  bool  $conditional  a modifier that can leave the key out of `validated()` even alongside `required()`
      * @param  bool  $present  a plain `present` rule, which keeps the key but lets a blank string through
      * @param  NestedRules  $nested  the item and child rules, which {@see ValidatedShapeResolver} resolves
+     * @param  list<self>  $fluentRules  the fluent rules next to plain rules in a list, which the value must pass too
      */
     public function __construct(
         private ?string $base,
@@ -81,6 +84,7 @@ final readonly class FieldRuleChain
         private bool $present = false,
         public NestedRules $nested = new NestedRules(),
         private ?Type $enumValues = null,
+        private array $fluentRules = [],
     ) {}
 
     /**
@@ -107,19 +111,36 @@ final readonly class FieldRuleChain
      */
     public function valueType(?Type $itemType = null): Type
     {
+        $required = $this->isRequired();
+        $types = array_map(static fn (self $rule): Type => $rule->acceptedType($required), $this->fluentRules);
+        $type = TypeCombinator::intersect($this->acceptedType($required, $itemType), ...$types);
+
+        return $type instanceof NeverType ? new MixedType() : $type;
+    }
+
+    /**
+     * @param  bool  $required  whether a rule of this field, in this chain or next to it, rejects null and blank strings
+     */
+    private function acceptedType(bool $required, ?Type $itemType = null): Type
+    {
         if ($this->base === null || $this->base === self::BASE_DATE) {
             return new MixedType();
         }
 
-        $type = $this->baseType($this->base, $itemType ?? new MixedType(true));
+        $type = $this->baseType($this->base, $itemType ?? new MixedType(true), $required);
 
-        if ($this->isRequired()) {
+        if ($required) {
             return $type;
         }
 
         $type = TypeCombinator::union($type, new StringType());
 
         return $this->nullable ? TypeCombinator::addNull($type) : $type;
+    }
+
+    public function hasNestedRules(): bool
+    {
+        return $this->nested->each !== [] || $this->nested->children instanceof Expr;
     }
 
     public function allowsNull(): bool
@@ -139,10 +160,10 @@ final readonly class FieldRuleChain
     /**
      * @param  self::BASE_*  $base
      */
-    private function baseType(string $base, Type $itemType): Type
+    private function baseType(string $base, Type $itemType, bool $required): Type
     {
         return match ($base) {
-            self::BASE_STRING => $this->required
+            self::BASE_STRING => $required
                 ? new IntersectionType([new StringType(), new AccessoryNonEmptyStringType()])
                 : new StringType(),
             self::BASE_NUMERIC => $this->strictInteger ? new IntegerType() : $this->numericType(),
@@ -174,7 +195,9 @@ final readonly class FieldRuleChain
      */
     private function isRequired(): bool
     {
-        return $this->required || in_array($this->base, [self::BASE_ACCEPTED, self::BASE_DECLINED], true);
+        return $this->required
+            || in_array($this->base, [self::BASE_ACCEPTED, self::BASE_DECLINED], true)
+            || array_any($this->fluentRules, static fn (self $rule): bool => $rule->isRequired());
     }
 
     private function numericType(): Type

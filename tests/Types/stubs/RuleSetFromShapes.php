@@ -6,6 +6,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\ExcludeIf;
 use Illuminate\Validation\Rules\Password;
+use SanderMuller\FluentValidation\Contracts\FluentRuleContract;
 use SanderMuller\FluentValidation\FluentRule;
 use SanderMuller\FluentValidation\FluentSchema;
 use SanderMuller\FluentValidation\Rules\FieldRule;
@@ -224,7 +225,8 @@ function ruleSetFromConditionalStringRules(array $data): void
 /**
  * A value that is not one certain rule string or a literal list of them stays
  * unreadable, and so does a list item with a `|`, which Laravel does not split.
- * A fluent rule or a `Rule::when()` in a list can hide a presence rule.
+ * A `Rule::when()` or a conditional fluent rule in a list can hide a presence
+ * rule.
  *
  * @param  array<string, mixed>  $data
  * @param  list<string>  $rules
@@ -242,6 +244,56 @@ function ruleSetFromUnreadableStringRules(array $data, bool $flag, string $rule,
     ])->validate($data);
 
     assertType('array{ternary?: mixed, variable?: mixed, listPipe?: mixed, listFluent?: mixed, listWhen?: mixed, listInterface?: mixed, listSpread?: mixed}', $validated);
+}
+
+/**
+ * The value must pass every rule in a list, and one required rule is enough to
+ * keep the key. Each fluent rule reads its own modifiers only, so `nullable`
+ * next to it does not let null through.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromFluentRulesInLists(array $data): void
+{
+    $validated = RuleSet::from([
+        'outerRequired' => ['required', FluentRule::string()],
+        'innerRequired' => [FluentRule::string()->required(), 'max:5'],
+        'otherRequired' => ['string', FluentRule::field()->required()],
+        'accepted' => ['bail', FluentRule::accepted()],
+        'present' => ['present', FluentRule::string()],
+        'outerSometimes' => ['sometimes', FluentRule::string()->required()],
+        'blank' => [FluentRule::integer(strict: true)],
+        'outerNullable' => ['nullable', FluentRule::string()],
+        'innerNullable' => [FluentRule::string()->nullable()],
+        'requiredNullable' => ['required', FluentRule::string()->nullable()],
+        'narrowed' => ['required', 'integer', FluentRule::string()],
+        'twoFluent' => [FluentRule::integer()->required(), FluentRule::string()],
+        'impossible' => ['required', 'string', FluentRule::array()],
+        'ruleObject' => ['required', Rule::in(['a']), FluentRule::string()],
+    ])->validate($data);
+
+    assertType('array{outerRequired: non-empty-string, innerRequired: non-empty-string, otherRequired: non-empty-string, accepted: 1|\'1\'|\'on\'|\'true\'|\'yes\'|true, present: string, outerSometimes?: non-empty-string, blank?: int|string, outerNullable?: string, innerNullable?: string|null, requiredNullable: non-empty-string, narrowed: numeric-string, twoFluent: numeric-string, impossible: mixed, ruleObject: non-empty-string}', $validated);
+}
+
+/**
+ * An `exclude*()` on a fluent rule in a list lets the raw value through or drops
+ * the key, also next to a plain `required`. An array with nested rules can
+ * disappear, and its items are not read here.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromUnreadableFluentRulesInLists(array $data, FluentRuleContract $rule): void
+{
+    $validated = RuleSet::from([
+        'excludeIf' => ['required', FluentRule::string()->excludeIf('type', 'x')],
+        'exclude' => ['required', FluentRule::string()->exclude()],
+        'variable' => ['required', $rule],
+        'children' => ['required', FluentRule::array()->children(['a' => FluentRule::string()])],
+        'each' => ['required', FluentRule::array()->each(['a' => FluentRule::string()])],
+        'plainArray' => ['required', FluentRule::array()],
+    ])->validate($data);
+
+    assertType('array{excludeIf?: mixed, exclude?: mixed, variable?: mixed, children?: array<mixed>, each?: array<mixed>, plainArray: array<mixed>}', $validated);
 }
 
 /**
