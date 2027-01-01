@@ -10,6 +10,8 @@ use PHPStan\Type\TypeCombinator;
  * Types the value of an array with `children()`. Laravel rebuilds it from the
  * child values, so a blank string never reaches `validated()`, and a child that
  * is always there makes the input fail without the array.
+ *
+ * @internal
  */
 final readonly class ArrayWithChildren
 {

@@ -16,6 +16,8 @@ use SanderMuller\FluentValidation\HasFluentRules;
  * runtime. A class that replaces the validator or rewrites the validated data
  * after validation does not qualify either; `prepareForValidation()` only
  * changes the input the rules then check, so it is allowed.
+ *
+ * @internal
  */
 final readonly class FormRequestEligibility
 {

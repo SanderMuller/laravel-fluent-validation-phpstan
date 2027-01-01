@@ -12,6 +12,8 @@ use PHPStan\Analyser\Scope;
 /**
  * Reads an argument off a rule-chain call, whether it is passed by name or by
  * position.
+ *
+ * @internal
  */
 final readonly class CallArguments
 {

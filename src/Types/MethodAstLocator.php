@@ -14,6 +14,8 @@ use PHPStan\Reflection\ClassReflection;
  *
  * The parser's AST is cached and shared with PHPStan's own analysis of that
  * file, so callers must clone before changing it.
+ *
+ * @internal
  */
 final readonly class MethodAstLocator
 {

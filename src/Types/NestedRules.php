@@ -6,6 +6,8 @@ use PhpParser\Node\Expr;
 
 /**
  * The rules an `array()` chain declares for its items and its fixed keys.
+ *
+ * @internal
  */
 final readonly class NestedRules
 {

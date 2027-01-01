@@ -21,6 +21,8 @@ use SanderMuller\FluentValidation\RuleSet;
  * Inert against a `laravel-fluent-validation` release whose `RuleSet` is not
  * generic yet: building a `GenericObjectType` on a non-generic class would
  * report a bogus type.
+ *
+ * @internal
  */
 final readonly class RuleSetFromReturnTypeExtension implements DynamicStaticMethodReturnTypeExtension
 {

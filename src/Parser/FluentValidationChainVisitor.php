@@ -10,6 +10,9 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\NodeVisitorAbstract;
 
+/**
+ * @internal
+ */
 final class FluentValidationChainVisitor extends NodeVisitorAbstract
 {
     public const string CHAIN_ATTR = 'fluentValidation.chain';

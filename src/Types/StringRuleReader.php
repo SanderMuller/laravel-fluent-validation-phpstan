@@ -19,6 +19,8 @@ use PHPStan\Analyser\Scope;
  * or blank value only when `Str::studly()` turns its name into an entry of
  * `Validator::$implicitRules`, so `REQUIRED` is no presence rule and
  * {@see self::PRESENCE} matches the studly name exactly.
+ *
+ * @internal
  */
 final readonly class StringRuleReader
 {

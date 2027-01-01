@@ -19,6 +19,8 @@ use PHPStan\Type\Type;
  * the key's presence intact but reads its value as `mixed`. Two kinds of hop
  * differ: `format()` on a date replaces the base type, and nested rules in a
  * spread argument make the chain unreadable.
+ *
+ * @internal
  */
 final readonly class RuleChainModifiers
 {

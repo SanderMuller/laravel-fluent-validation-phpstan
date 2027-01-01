@@ -20,6 +20,8 @@ use SanderMuller\FluentValidation\ValidatedInput;
  * Inert against a `laravel-fluent-validation` release whose `ValidatedInput` is
  * not generic: building a `GenericObjectType` on a non-generic class would
  * report a bogus type. `safe([...])` returns an array and is not typed here.
+ *
+ * @internal
  */
 final readonly class FormRequestSafeReturnTypeExtension implements DynamicMethodReturnTypeExtension
 {

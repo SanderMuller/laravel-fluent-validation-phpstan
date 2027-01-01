@@ -11,6 +11,8 @@ use SanderMuller\FluentValidation\Contracts\FluentRuleContract;
 /**
  * Collects the rule strings of a plain Laravel rule value for
  * {@see StringRuleReader}.
+ *
+ * @internal
  */
 final readonly class RuleStringCollector
 {

@@ -20,7 +20,7 @@ PHPStan rules that flag misuse of [`sandermuller/laravel-fluent-validation`](htt
 |---|---|
 | `^0.1` | `^1.19` |
 | `^0.4` | `^1.19`, and `^1.36` for the [`RuleSet::from()` validated shape](#rulesetfrom-validated-shape) |
-| `^0.6` to `^0.8` | as `^0.4`, and `^1.62` for the [`safe()` shape](#safe-on-fluent-formrequests) |
+| `^0.6` to `^0.8`, `^1.0` | as `^0.4`, and `^1.62` for the [`safe()` shape](#safe-on-fluent-formrequests) |
 
 ## Installation
 
@@ -239,6 +239,17 @@ $request->validated('duration', 0);  // float|int|string
 ### `safe()` on fluent FormRequests
 
 `$request->safe()` resolves to `ValidatedInput<array{...}>` with the shape `validated()` gets, under the same conditions. It needs `laravel-fluent-validation` 1.62 or later; on an older release `safe()` keeps its declared type. With [`calebdw/phpstan-laravel`](https://github.com/calebdw/phpstan-laravel) installed, `input()`, `only()`, `except()`, `collect()` and property and array access on the result are typed from that shape. When `rules()` returns an array, phpstan-laravel adds its own reading of it, in which a fluent rule is `mixed`, so reads of those fields stay `mixed`. Use `schema()`, or return a `RuleSet`.
+
+## Versioning
+
+This package follows [SemVer](https://semver.org). These parts stay stable until the next major version:
+
+- the error identifiers
+- the configuration keys, and what their values mean
+
+A type or a rule that becomes more correct is not a breaking change, even when PHPStan then reports new errors. Such a change can come in any release, and the release notes mention it.
+
+The PHP classes are internal. Use the package through `extension.neon`, not through its classes.
 
 ## Testing
 

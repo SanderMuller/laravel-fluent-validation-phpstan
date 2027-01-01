@@ -22,6 +22,8 @@ use SanderMuller\FluentValidation\RuleSet;
  * `Container::call([$this, 'schema'])`, so the two types are the same value.
  * Its declared union `array<string, mixed>|RuleSet` is as wide as the widest
  * permitted `schema()`, which loses the per-class narrowing every caller needs.
+ *
+ * @internal
  */
 final class SchemaRulesResolver
 {

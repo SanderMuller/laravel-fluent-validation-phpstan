@@ -27,6 +27,8 @@ use PHPStan\Type\TypeCombinator;
  *
  * `validated()` never casts, so every type here is the set of raw inputs the
  * chain lets through — `integer()` passes `'12'` and `12.0` unchanged.
+ *
+ * @internal
  */
 final readonly class FieldRuleChain
 {

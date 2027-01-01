@@ -8,6 +8,9 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use SanderMuller\LaravelFluentValidationPhpstan\Parser\FluentValidationChainVisitor;
 
+/**
+ * @internal
+ */
 final readonly class BoundingInspector
 {
     /**
