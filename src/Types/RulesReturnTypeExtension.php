@@ -19,6 +19,8 @@ use PHPStan\Type\Type;
  *
  * `parent::rules()` is a static call and is handled by
  * {@see RulesStaticReturnTypeExtension}.
+ *
+ * @internal
  */
 final readonly class RulesReturnTypeExtension implements DynamicMethodReturnTypeExtension
 {

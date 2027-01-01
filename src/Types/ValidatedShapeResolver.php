@@ -25,6 +25,8 @@ use PHPStan\Type\Type;
  * Plain rules must be read too: an extension such as calebdw/phpstan-laravel
  * also types `validated()`, PHPStan unions the results, and an optional key
  * here would make that extension's required key optional as well.
+ *
+ * @internal
  */
 final readonly class ValidatedShapeResolver
 {

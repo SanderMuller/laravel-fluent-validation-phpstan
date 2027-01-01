@@ -20,6 +20,8 @@ use SanderMuller\LaravelFluentValidationPhpstan\Rules\Support\FactoryInspector;
  * the literal array its `schema()` or own `rules()` returns.
  *
  * {@see FormRequestEligibility} decides which classes are read at all.
+ *
+ * @internal
  */
 final class FormRequestShapeResolver
 {

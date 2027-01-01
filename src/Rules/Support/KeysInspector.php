@@ -10,6 +10,9 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
 
+/**
+ * @internal
+ */
 final readonly class KeysInspector
 {
     public function __construct(

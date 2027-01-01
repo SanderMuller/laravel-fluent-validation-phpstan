@@ -14,6 +14,9 @@ use SanderMuller\FluentValidation\FluentRule;
 use SanderMuller\FluentValidation\FluentSchema;
 use SanderMuller\FluentValidation\Rules\ArrayRule;
 
+/**
+ * @internal
+ */
 final readonly class FactoryInspector
 {
     /** @var class-string<ArrayRule> */

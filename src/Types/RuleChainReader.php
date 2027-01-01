@@ -19,6 +19,8 @@ use SanderMuller\LaravelFluentValidationPhpstan\Rules\Support\FactoryInspector;
  * chain off an injected {@see FluentSchema}) into a {@see FieldRuleChain}, or
  * null when the chain cannot be read. A base outside {@see self::BASES} still
  * reads, with a `mixed` value, so `required()` keeps its key present.
+ *
+ * @internal
  */
 final readonly class RuleChainReader
 {

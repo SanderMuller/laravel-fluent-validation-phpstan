@@ -14,6 +14,8 @@ use PHPStan\Analyser\Scope;
  * format that prints a number, such as `Y` or `Ymd`, lets one through. Laravel
  * splits the format on commas and accepts a match with any part. A format that
  * is not one certain string reads as one that prints a number.
+ *
+ * @internal
  */
 final readonly class DateFormatClassifier
 {

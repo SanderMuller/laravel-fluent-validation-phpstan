@@ -23,6 +23,8 @@ use PHPStan\Type\Type;
  * rule is a plain constraint. An argument that is not one certain value, or a
  * `Rule::when()` / compilable rule that expands into arbitrary rules, is
  * unreadable.
+ *
+ * @internal
  */
 final readonly class RuleArgumentClassifier
 {

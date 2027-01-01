@@ -20,6 +20,8 @@ use SanderMuller\LaravelFluentValidationPhpstan\Parser\VariableReplacingVisitor;
  * PHPStan's own analysis of that file. In the clone, the injected
  * `FluentSchema` parameter is replaced with `new FluentSchema()` so its chains
  * type correctly in a scope that never entered the method.
+ *
+ * @internal
  */
 final readonly class RuleSetArrayReader
 {

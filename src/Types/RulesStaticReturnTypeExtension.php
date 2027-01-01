@@ -25,6 +25,8 @@ use PHPStan\Type\Type;
  * `parent::rules()` the name resolves to the base class, but `schema()` must be
  * looked up on the class being analysed so an override on the child wins and an
  * inherited `schema()` still resolves.
+ *
+ * @internal
  */
 final readonly class RulesStaticReturnTypeExtension implements DynamicStaticMethodReturnTypeExtension
 {

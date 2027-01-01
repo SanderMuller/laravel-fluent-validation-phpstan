@@ -4,6 +4,9 @@ namespace SanderMuller\LaravelFluentValidationPhpstan\Traits;
 
 use PHPStan\Analyser\Scope;
 
+/**
+ * @internal
+ */
 trait ChecksNamespace
 {
     protected function namespaceStartsWith(Scope $scope, string $namespace): bool

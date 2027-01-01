@@ -7,6 +7,8 @@ use PHPStan\Type\Type;
 /**
  * The type of one field or `each()` item in `validated()`, and whether its
  * nested rules can drop it.
+ *
+ * @internal
  */
 final readonly class ValidatedShape
 {

@@ -240,6 +240,17 @@ $request->validated('duration', 0);  // float|int|string
 
 `$request->safe()` resolves to `ValidatedInput<array{...}>` with the shape `validated()` gets, under the same conditions. It needs `laravel-fluent-validation` 1.62 or later; on an older release `safe()` keeps its declared type. With [`calebdw/phpstan-laravel`](https://github.com/calebdw/phpstan-laravel) installed, `input()`, `only()`, `except()`, `collect()` and property and array access on the result are typed from that shape. When `rules()` returns an array, phpstan-laravel adds its own reading of it, in which a fluent rule is `mixed`, so reads of those fields stay `mixed`. Use `schema()`, or return a `RuleSet`.
 
+## Versioning
+
+This package follows [SemVer](https://semver.org). These parts stay stable until the next major version:
+
+- the error identifiers
+- the configuration keys, and what their values mean
+
+A type or a rule that becomes more correct is not a breaking change, even when PHPStan then reports new errors. Such a change can come in any release, and the release notes mention it.
+
+The PHP classes are internal. Use the package through `extension.neon`, not through its classes.
+
 ## Testing
 
 ```bash

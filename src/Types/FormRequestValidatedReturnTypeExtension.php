@@ -22,6 +22,8 @@ use PHPStan\Type\TypeCombinator;
  * Anchored on {@see FormRequest} because PHPStan never matches an extension
  * against a trait; {@see FormRequestShapeResolver} checks for
  * `HasFluentRules`.
+ *
+ * @internal
  */
 final readonly class FormRequestValidatedReturnTypeExtension implements DynamicMethodReturnTypeExtension
 {

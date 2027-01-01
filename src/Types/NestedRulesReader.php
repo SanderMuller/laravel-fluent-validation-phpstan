@@ -13,6 +13,8 @@ use PhpParser\Node\Identifier;
  * the chain runs: `each()` and `children()` replace what came before,
  * `addEachRule()` and `mergeEachRules()` extend it, and `withoutEachRules()`
  * drops all of it.
+ *
+ * @internal
  */
 final readonly class NestedRulesReader
 {

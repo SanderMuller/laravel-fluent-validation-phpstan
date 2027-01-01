@@ -8,6 +8,8 @@ use PHPStan\Analyser\Scope;
 
 /**
  * Reads a literal rules array into the {@see FieldRuleChain} of each key.
+ *
+ * @internal
  */
 final readonly class RulesArrayReader
 {

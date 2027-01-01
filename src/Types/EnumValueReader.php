@@ -22,6 +22,8 @@ use PHPStan\Type\TypeCombinator;
  * Laravel passes the raw value to `tryFrom()`, which converts a scalar to the
  * backing type. So an int enum also accepts `'2'` and `2.0`. A boolean converts
  * to 1 or 0, for a string enum too, so `false` matches `'0'` and not `''`.
+ *
+ * @internal
  */
 final readonly class EnumValueReader
 {

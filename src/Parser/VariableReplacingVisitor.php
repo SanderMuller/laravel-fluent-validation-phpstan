@@ -11,6 +11,8 @@ use PhpParser\NodeVisitorAbstract;
  * Replaces every read of one variable with a fixed expression. Used on a cloned
  * `schema()` body so the injected `FluentSchema $rules` parameter types
  * correctly in a scope that never entered the method.
+ *
+ * @internal
  */
 final class VariableReplacingVisitor extends NodeVisitorAbstract
 {

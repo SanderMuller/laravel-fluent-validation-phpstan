@@ -16,6 +16,7 @@ use SanderMuller\LaravelFluentValidationPhpstan\Traits\ChecksNamespace;
 
 /**
  * @implements Rule<MethodCall>
+ * @internal
  */
 final readonly class NoUnboundedArrayEachRule implements Rule
 {

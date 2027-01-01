@@ -4,6 +4,8 @@ namespace SanderMuller\LaravelFluentValidationPhpstan\Types;
 
 /**
  * What one modifier hop does to the key's presence and value in `validated()`.
+ *
+ * @internal
  */
 enum ModifierEffect
 {
