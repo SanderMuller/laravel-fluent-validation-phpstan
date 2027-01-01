@@ -2,6 +2,18 @@
 
 All notable changes to `laravel-fluent-validation-phpstan` will be documented in this file.
 
+## 1.1.1 - 2027-01-01
+
+### Changed
+
+- Typed `field()` with an array rule and `children()` like `array()->children()`, so PHPStan can report new errors there (#37).
+
+### Fixed
+
+- Fixed `field()->required()->rule('array')->children([...])` typing its key as always present, although `validated()` can leave it out (#37).
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-phpstan/compare/1.1.0...1.1.1
+
 ## 1.1.0 - 2027-01-01
 
 ### Added
