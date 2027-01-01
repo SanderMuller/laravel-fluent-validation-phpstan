@@ -23,7 +23,7 @@ pint.json              # Laravel Pint code style config
 Companion packages:
 
 - [`sandermuller/laravel-fluent-validation`](https://github.com/sandermuller/laravel-fluent-validation) — the runtime API these rules target.
-- [`sandermuller/fluent-validation-rector`](https://github.com/sandermuller/fluent-validation-rector) — auto-fix counterpart for migration tasks.
+- [`sandermuller/laravel-fluent-validation-rector`](https://github.com/sandermuller/laravel-fluent-validation-rector) — auto-fix counterpart for migration tasks.
 
 ## Dependencies
 
