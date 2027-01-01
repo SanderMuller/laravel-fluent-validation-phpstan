@@ -2,6 +2,18 @@
 
 All notable changes to `laravel-fluent-validation-phpstan` will be documented in this file.
 
+## 1.1.0 - 2027-01-01
+
+### Added
+
+- Added types for fluent rules inside a list, such as `['required', FluentRule::string()]`. These fields were an optional `mixed` before (#36).
+
+### Changed
+
+- PHPStan can report new errors in code that uses these fields, because their types are now more precise (#36).
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-phpstan/compare/1.0.0...1.1.0
+
 ## 1.0.0 - 2027-01-01
 
 ### Added
