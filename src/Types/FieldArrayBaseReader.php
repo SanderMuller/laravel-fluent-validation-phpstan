@@ -49,8 +49,9 @@ final readonly class FieldArrayBaseReader
     }
 
     /**
-     * Only an exact `array` or `list` rule rebuilds the value. `Rule::array()`
-     * can hold allowed keys, and with those the unvalidated items stay.
+     * Only an exact `array` or `list` rule rebuilds the value. A `Rule::array()`
+     * may hold allowed keys, which keep the unvalidated items, so it always reads
+     * as an array with keys.
      *
      * @return FieldRuleChain::BASE_ARRAY|FieldRuleChain::BASE_KEYED_ARRAY|null
      */
