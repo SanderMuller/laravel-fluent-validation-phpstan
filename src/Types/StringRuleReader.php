@@ -3,6 +3,7 @@
 namespace SanderMuller\LaravelFluentValidationPhpstan\Types;
 
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
 use PHPStan\Analyser\Scope;
 
 /**
@@ -19,6 +20,11 @@ use PHPStan\Analyser\Scope;
  * or blank value only when `Str::studly()` turns its name into an entry of
  * `Validator::$implicitRules`, so `REQUIRED` is no presence rule and
  * {@see self::PRESENCE} matches the studly name exactly.
+ *
+ * A fluent rule in a list validates itself, so its own modifiers say nothing
+ * about the other rules. An `exclude*()` on it lets the raw value through or
+ * drops the key, so a fluent rule with a conditional modifier makes the list
+ * unreadable. With nested rules the array can disappear, so its key is optional.
  *
  * @internal
  */
@@ -51,11 +57,15 @@ final readonly class StringRuleReader
      */
     private const array CONDITIONAL_PREFIXES = ['sometimes', 'filled', 'exclude', 'missing', 'prohibit', 'required', 'present'];
 
-    public function __construct(private RuleStringCollector $collector) {}
+    public function __construct(
+        private RuleStringCollector $collector,
+        private RuleChainReader $chainReader,
+    ) {}
 
     public function read(Expr $expr, Scope $scope): ?FieldRuleChain
     {
-        $rules = $this->collector->collect($expr, $scope);
+        [$plainRules, $fluentRules] = $this->separateFluentRules($expr, $scope);
+        $rules = $this->collector->collect($plainRules, $scope);
 
         if ($rules === null) {
             return null;
@@ -78,9 +88,35 @@ final readonly class StringRuleReader
             $strictInteger,
             in_array(true, $presence, true),
             in_array('nullable', $names, true),
-            array_filter($names, $this->isConditional(...)) !== [],
+            array_any($names, $this->isConditional(...)) || array_any($fluentRules, static fn (FieldRuleChain $rule): bool => $rule->hasNestedRules()),
             in_array(false, $presence, true),
+            fluentRules: $fluentRules,
         );
+    }
+
+    /**
+     * @return array{Expr, list<FieldRuleChain>}
+     */
+    private function separateFluentRules(Expr $expr, Scope $scope): array
+    {
+        if (! $expr instanceof Array_) {
+            return [$expr, []];
+        }
+
+        $plainItems = [];
+        $fluentRules = [];
+
+        foreach ($expr->items as $item) {
+            $chain = $this->chainReader->read($item->value, $scope);
+
+            if ($chain instanceof FieldRuleChain && ! $chain->isConditional()) {
+                $fluentRules[] = $chain;
+            } else {
+                $plainItems[] = $item;
+            }
+        }
+
+        return [new Array_($plainItems), $fluentRules];
     }
 
     /**

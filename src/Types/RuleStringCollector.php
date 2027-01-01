@@ -57,8 +57,8 @@ final readonly class RuleStringCollector
      * The rule string a rule object stands for here: `sometimes` for a Laravel
      * presence rule such as `Rule::excludeIf()`, which can drop the key, and an
      * empty rule, which matches nothing, for a rule that only narrows the value.
-     * A fluent rule in a list can carry its own presence modifiers, so it stays
-     * unreadable, as does an object that
+     * A fluent rule that {@see StringRuleReader} left in the list can carry
+     * presence modifiers, so it stays unreadable, as does an object that
      * {@see RuleArgumentClassifier::classifyObject()} cannot read.
      */
     private function objectRule(Expr $expr, Scope $scope): ?string
