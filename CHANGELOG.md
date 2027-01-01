@@ -2,6 +2,23 @@
 
 All notable changes to `laravel-fluent-validation-phpstan` will be documented in this file.
 
+## 1.0.0 - 2027-01-01
+
+### Added
+
+- Added a [versioning policy](https://github.com/SanderMuller/laravel-fluent-validation-phpstan#versioning): error identifiers and configuration stay stable until 2.0 (#34).
+
+### Changed
+
+- First stable release, with the same behaviour as 0.8.0. Change the version constraint to upgrade:
+  ```bash
+  composer require --dev "sandermuller/laravel-fluent-validation-phpstan:^1.0"
+  ```
+- More correct types and rules can come in any release, even when PHPStan then reports new errors (#34).
+- Marked all PHP classes as `@internal`, so they can change in any release (#34).
+
+**Full changelog:** https://github.com/SanderMuller/laravel-fluent-validation-phpstan/compare/0.8.0...1.0.0
+
 ## 0.8.0 - 2026-12-31
 
 ### Added
