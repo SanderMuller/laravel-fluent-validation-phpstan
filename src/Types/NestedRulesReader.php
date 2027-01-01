@@ -68,6 +68,14 @@ final readonly class NestedRulesReader
             return new NestedRules();
         }
 
+        /**
+         * These can extend earlier child rules, so the hop itself stands in as
+         * child rules that cannot be read.
+         */
+        if (in_array($method, ['addchildrule', 'mergechildrules'], true)) {
+            return new NestedRules($nested->each, $hop);
+        }
+
         if (! in_array($method, ['each', 'addeachrule', 'mergeeachrules', 'children'], true)) {
             return $nested;
         }

@@ -29,6 +29,7 @@ final readonly class RuleChainModifiers
         private RuleArgumentClassifier $ruleArguments,
         private DateFormatClassifier $dateFormats,
         private NestedRulesReader $nestedRules,
+        private FieldArrayBaseReader $fieldArrayBase,
     ) {}
 
     /**
@@ -99,6 +100,7 @@ final readonly class RuleChainModifiers
      */
     public function read(?string $base, bool $strictInteger, array $hops, Scope $scope, ?Type $enumValues): ?FieldRuleChain
     {
+        $base ??= $this->fieldArrayBase->read($hops, $scope);
         $isArray = in_array($base, [FieldRuleChain::BASE_ARRAY, FieldRuleChain::BASE_KEYED_ARRAY], true);
         $nested = $isArray ? $this->nestedRules->read($hops) : new NestedRules();
 

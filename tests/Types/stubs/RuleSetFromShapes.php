@@ -514,6 +514,34 @@ function ruleSetFromChildren(array $data, FluentSchema $rules, array $children, 
 }
 
 /**
+ * Next to an exact `array` or `list` rule, Laravel rebuilds the value of a
+ * `field()` from its child rules, as it does for `array()`.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function ruleSetFromFieldWithChildren(array $data): void
+{
+    $validated = RuleSet::from([
+        'certain' => FluentRule::field()->rule('array')->children(['a' => FluentRule::string()->required()]),
+        'optional' => FluentRule::field()->required()->rule('array')->children(['a' => FluentRule::string()]),
+        'ruleLast' => FluentRule::field()->required()->children(['a' => FluentRule::string()])->rule('list'),
+        'inArray' => FluentRule::field()->required()->rule(['array'])->children(['a' => FluentRule::string()]),
+        'object' => FluentRule::field()->required()->rule(Rule::array())->children(['a' => FluentRule::string()]),
+        'nullable' => FluentRule::field()->nullable()->rule('array')->children(['a' => FluentRule::string()]),
+        'added' => FluentRule::field()->required()->rule('array')->addChildRule('a', FluentRule::string()),
+        'merged' => FluentRule::field()->required()->rule('array')->mergeChildRules(['a' => FluentRule::string()]),
+        'nested' => FluentRule::array()->required()->each(['in' => FluentRule::field()->required()->rule('array')->children(['a' => FluentRule::string()])]),
+        'withKeys' => FluentRule::field()->required()->rule('array:a,b')->children(['a' => FluentRule::string()]),
+        'keysInArray' => FluentRule::field()->required()->rule(['array', 'a'])->children(['a' => FluentRule::string()]),
+        'otherCase' => FluentRule::field()->required()->rule('ARRAY')->children(['a' => FluentRule::string()]),
+        'otherRule' => FluentRule::field()->required()->rule('min:1')->children(['a' => FluentRule::string()]),
+        'noChildren' => FluentRule::field()->required()->rule('array'),
+    ])->validate($data);
+
+    assertType('array{certain: array{a: non-empty-string}, optional?: array{a?: string}, ruleLast?: array{a?: string}, inArray?: array{a?: string}, object?: array<mixed>, nullable?: array{a?: string}|null, added?: mixed, merged?: mixed, nested?: array<array{in?: array{a?: string}}>, withKeys: mixed, keysInArray: mixed, otherCase: mixed, otherRule: mixed, noChildren: mixed}', $validated);
+}
+
+/**
  * @param  array<string, mixed>  $data
  * @param  array<string, StringRule>  $more
  * @param  array{string, StringRule}  $spread
