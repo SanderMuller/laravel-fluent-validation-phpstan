@@ -3,7 +3,6 @@
 namespace SanderMuller\LaravelFluentValidationPhpstan\Types;
 
 use Illuminate\Http\UploadedFile;
-use PhpParser\Node\Expr;
 use PHPStan\Type\Accessory\AccessoryNonEmptyStringType;
 use PHPStan\Type\Accessory\AccessoryNumericStringType;
 use PHPStan\Type\ArrayType;
@@ -24,8 +23,9 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 
 /**
- * What one literal `FluentRule::<base>()->...` chain guarantees about the value
- * `validated()` returns for its key.
+ * What the rules of one field guarantee about the value `validated()` returns
+ * for its key: one fluent chain, or plain rules with the fluent rules next to
+ * them in a list.
  *
  * `validated()` never casts, so every type here is the set of raw inputs the
  * chain lets through — `integer()` passes `'12'` and `12.0` unchanged.
@@ -70,10 +70,10 @@ final readonly class FieldRuleChain
      * @param  self::BASE_*|null  $base  null when the value cannot be read, which types it as `mixed`
      * @param  bool  $strictInteger  `integer:strict`, which only accepts a PHP `int`
      * @param  bool  $required  a plain `required()`, which rejects null and blank strings whenever the key is validated
-     * @param  bool  $conditional  a modifier that can leave the key out of `validated()` even alongside `required()`
+     * @param  bool  $conditional  whether a modifier, or nested rules in a list, can leave the key out of `validated()` even alongside `required()`
      * @param  bool  $present  a plain `present` rule, which keeps the key but lets a blank string through
      * @param  NestedRules  $nested  the item and child rules, which {@see ValidatedShapeResolver} resolves
-     * @param  list<self>  $fluentRules  the fluent rules next to plain rules in a list, which the value must pass too
+     * @param  list<self>  $fluentRules  the fluent rules of a list, which the value must pass too
      */
     public function __construct(
         private ?string $base,
@@ -102,45 +102,41 @@ final readonly class FieldRuleChain
     }
 
     /**
-     * Without `required()`, Laravel skips every non-implicit rule for a string
-     * that trims to empty, so `''` and `'  '` reach `validated()` whatever the
-     * base. PHPStan cannot express a whitespace-only string, so the union widens
-     * to `string`.
+     * The value must pass every rule, so this intersects what each one accepts.
+     * Rules that no value can pass together give `mixed`.
      *
      * @param  Type|null  $itemType  the type of one `each()` item, or null without a readable `each()`
      */
     public function valueType(?Type $itemType = null): Type
     {
-        $required = $this->isRequired();
-        $types = array_map(static fn (self $rule): Type => $rule->acceptedType($required), $this->fluentRules);
-        $type = TypeCombinator::intersect($this->acceptedType($required, $itemType), ...$types);
+        $fieldIsRequired = $this->isRequired();
+        $types = array_map(static fn (self $rule): Type => $rule->acceptedType($fieldIsRequired), $this->fluentRules);
+        $type = TypeCombinator::intersect($this->acceptedType($fieldIsRequired, $itemType), ...$types);
 
         return $type instanceof NeverType ? new MixedType() : $type;
     }
 
     /**
-     * @param  bool  $required  whether a rule of this field, in this chain or next to it, rejects null and blank strings
+     * Without a required rule, Laravel skips every non-implicit rule for a string
+     * that trims to empty, so `''` and `'  '` reach `validated()` whatever the
+     * base. PHPStan cannot express a whitespace-only string, so the union widens
+     * to `string`.
      */
-    private function acceptedType(bool $required, ?Type $itemType = null): Type
+    private function acceptedType(bool $fieldIsRequired, ?Type $itemType = null): Type
     {
         if ($this->base === null || $this->base === self::BASE_DATE) {
             return new MixedType();
         }
 
-        $type = $this->baseType($this->base, $itemType ?? new MixedType(true), $required);
+        $type = $this->baseType($this->base, $itemType ?? new MixedType(true));
 
-        if ($required) {
+        if ($fieldIsRequired) {
             return $type;
         }
 
         $type = TypeCombinator::union($type, new StringType());
 
         return $this->nullable ? TypeCombinator::addNull($type) : $type;
-    }
-
-    public function hasNestedRules(): bool
-    {
-        return $this->nested->each !== [] || $this->nested->children instanceof Expr;
     }
 
     public function allowsNull(): bool
@@ -160,12 +156,10 @@ final readonly class FieldRuleChain
     /**
      * @param  self::BASE_*  $base
      */
-    private function baseType(string $base, Type $itemType, bool $required): Type
+    private function baseType(string $base, Type $itemType): Type
     {
         return match ($base) {
-            self::BASE_STRING => $required
-                ? new IntersectionType([new StringType(), new AccessoryNonEmptyStringType()])
-                : new StringType(),
+            self::BASE_STRING => new IntersectionType([new StringType(), new AccessoryNonEmptyStringType()]),
             self::BASE_NUMERIC => $this->strictInteger ? new IntegerType() : $this->numericType(),
             self::BASE_PLAIN_INTEGER => $this->strictInteger
                 ? new IntegerType()
@@ -191,13 +185,15 @@ final readonly class FieldRuleChain
     }
 
     /**
-     * `accepted` and `declined` reject an absent or blank value themselves.
+     * `accepted` and `declined` reject an absent or blank value themselves. In a
+     * list, a fluent one does that only since laravel-fluent-validation 1.56, so
+     * there only `required()` counts.
      */
     private function isRequired(): bool
     {
         return $this->required
             || in_array($this->base, [self::BASE_ACCEPTED, self::BASE_DECLINED], true)
-            || array_any($this->fluentRules, static fn (self $rule): bool => $rule->isRequired());
+            || array_any($this->fluentRules, static fn (self $rule): bool => $rule->required);
     }
 
     private function numericType(): Type

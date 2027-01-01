@@ -18,6 +18,9 @@ use PhpParser\Node\Identifier;
  */
 final readonly class NestedRulesReader
 {
+    /** @var list<string> */
+    private const array NESTING = ['each', 'addeachrule', 'mergeeachrules', 'children', 'addchildrule', 'mergechildrules'];
+
     public function __construct(private CallArguments $arguments) {}
 
     /**
@@ -39,6 +42,22 @@ final readonly class NestedRulesReader
         }
 
         return $nested;
+    }
+
+    /**
+     * Whether a fluent chain declares nested rules, on `field()` too.
+     */
+    public function hasNestedRules(Expr $chain): bool
+    {
+        while ($chain instanceof MethodCall) {
+            if ($chain->name instanceof Identifier && in_array($chain->name->toLowerString(), self::NESTING, true)) {
+                return true;
+            }
+
+            $chain = $chain->var;
+        }
+
+        return false;
     }
 
     private function apply(MethodCall $hop, NestedRules $nested): ?NestedRules

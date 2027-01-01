@@ -18,9 +18,10 @@ use PHPStan\Type\Type;
  * spread or computed key hides the shape — each makes the whole array
  * unresolvable so the declared `array<string, mixed>` stays in place. A value
  * is read as a fluent chain, or else as a plain rule string or a list of rule
- * strings and rule objects; a value that is neither keeps its key as `mixed`
- * and optional. The rules inside a literal `each()` or `children()` are read
- * too; there, an unreadable key only makes the nested values `mixed`.
+ * strings, rule objects and fluent rules; a value that is neither keeps its key
+ * as `mixed` and optional. The rules inside a literal `each()` or `children()`
+ * are read too, except on a fluent rule in a list. An unreadable key inside them
+ * only makes the nested values `mixed`.
  *
  * Plain rules must be read too: an extension such as calebdw/phpstan-laravel
  * also types `validated()`, PHPStan unions the results, and an optional key
@@ -90,7 +91,8 @@ final readonly class ValidatedShapeResolver
      * Laravel rebuilds an array with nested rules from the nested values, so it
      * disappears when no item has any of them, `required()` or not. When every
      * nested rule is excluded, the raw, unvalidated items come back instead, so
-     * rules that can all be excluded give null.
+     * rules that can all be excluded, or dropped with their own nested rules,
+     * give null.
      *
      * @param  non-empty-list<Expr>  $each
      */

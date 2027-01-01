@@ -21,10 +21,11 @@ use PHPStan\Analyser\Scope;
  * `Validator::$implicitRules`, so `REQUIRED` is no presence rule and
  * {@see self::PRESENCE} matches the studly name exactly.
  *
- * A fluent rule in a list validates itself, so its own modifiers say nothing
- * about the other rules. An `exclude*()` on it lets the raw value through or
- * drops the key, so a fluent rule with a conditional modifier makes the list
- * unreadable. With nested rules the array can disappear, so its key is optional.
+ * A fluent rule in a list validates itself, so `nullable()` on it does not
+ * apply to the other rules, but one `required()` holds for the whole value. An
+ * `exclude*()` on it lets the raw value through or drops the key, so a fluent
+ * rule with any conditional modifier makes the list unreadable. Laravel can drop
+ * an array with nested rules, so those make the key optional.
  *
  * @internal
  */
@@ -60,11 +61,12 @@ final readonly class StringRuleReader
     public function __construct(
         private RuleStringCollector $collector,
         private RuleChainReader $chainReader,
+        private NestedRulesReader $nestedRules,
     ) {}
 
     public function read(Expr $expr, Scope $scope): ?FieldRuleChain
     {
-        [$plainRules, $fluentRules] = $this->separateFluentRules($expr, $scope);
+        [$plainRules, $fluentRules, $hasNestedRules] = $this->separateFluentRules($expr, $scope);
         $rules = $this->collector->collect($plainRules, $scope);
 
         if ($rules === null) {
@@ -88,35 +90,37 @@ final readonly class StringRuleReader
             $strictInteger,
             in_array(true, $presence, true),
             in_array('nullable', $names, true),
-            array_any($names, $this->isConditional(...)) || array_any($fluentRules, static fn (FieldRuleChain $rule): bool => $rule->hasNestedRules()),
+            $hasNestedRules || array_any($names, $this->isConditional(...)),
             in_array(false, $presence, true),
             fluentRules: $fluentRules,
         );
     }
 
     /**
-     * @return array{Expr, list<FieldRuleChain>}
+     * @return array{Expr, list<FieldRuleChain>, bool}  the plain rules, the fluent rules, and whether a fluent rule has nested rules
      */
     private function separateFluentRules(Expr $expr, Scope $scope): array
     {
         if (! $expr instanceof Array_) {
-            return [$expr, []];
+            return [$expr, [], false];
         }
 
         $plainItems = [];
         $fluentRules = [];
+        $hasNestedRules = false;
 
         foreach ($expr->items as $item) {
             $chain = $this->chainReader->read($item->value, $scope);
 
             if ($chain instanceof FieldRuleChain && ! $chain->isConditional()) {
                 $fluentRules[] = $chain;
+                $hasNestedRules = $hasNestedRules || $this->nestedRules->hasNestedRules($item->value);
             } else {
                 $plainItems[] = $item;
             }
         }
 
-        return [new Array_($plainItems), $fluentRules];
+        return [new Array_($plainItems), $fluentRules, $hasNestedRules];
     }
 
     /**

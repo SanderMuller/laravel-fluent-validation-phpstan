@@ -249,7 +249,8 @@ function ruleSetFromUnreadableStringRules(array $data, bool $flag, string $rule,
 /**
  * The value must pass every rule in a list, and one required rule is enough to
  * keep the key. Each fluent rule reads its own modifiers only, so `nullable`
- * next to it does not let null through.
+ * next to it does not let null through. An `accepted()` alone does not keep the
+ * key, because older versions of laravel-fluent-validation skip it then.
  *
  * @param  array<string, mixed>  $data
  */
@@ -259,7 +260,11 @@ function ruleSetFromFluentRulesInLists(array $data): void
         'outerRequired' => ['required', FluentRule::string()],
         'innerRequired' => [FluentRule::string()->required(), 'max:5'],
         'otherRequired' => ['string', FluentRule::field()->required()],
-        'accepted' => ['bail', FluentRule::accepted()],
+        'accepted' => ['required', FluentRule::accepted()],
+        'acceptedAlone' => ['bail', FluentRule::accepted()],
+        'requiredSecond' => [FluentRule::string(), FluentRule::integer()->required()],
+        'innerNullableOnly' => ['string', FluentRule::string()->nullable()],
+        'item' => FluentRule::array()->required()->each(['tag' => ['required', FluentRule::string()]]),
         'present' => ['present', FluentRule::string()],
         'outerSometimes' => ['sometimes', FluentRule::string()->required()],
         'blank' => [FluentRule::integer(strict: true)],
@@ -272,7 +277,7 @@ function ruleSetFromFluentRulesInLists(array $data): void
         'ruleObject' => ['required', Rule::in(['a']), FluentRule::string()],
     ])->validate($data);
 
-    assertType('array{outerRequired: non-empty-string, innerRequired: non-empty-string, otherRequired: non-empty-string, accepted: 1|\'1\'|\'on\'|\'true\'|\'yes\'|true, present: string, outerSometimes?: non-empty-string, blank?: int|string, outerNullable?: string, innerNullable?: string|null, requiredNullable: non-empty-string, narrowed: numeric-string, twoFluent: numeric-string, impossible: mixed, ruleObject: non-empty-string}', $validated);
+    assertType('array{outerRequired: non-empty-string, innerRequired: non-empty-string, otherRequired: non-empty-string, accepted: 1|\'1\'|\'on\'|\'true\'|\'yes\'|true, acceptedAlone?: 1|string|true, requiredSecond: numeric-string, innerNullableOnly?: string, item: array<array{tag: non-empty-string}>, present: string, outerSometimes?: non-empty-string, blank?: int|string, outerNullable?: string, innerNullable?: string|null, requiredNullable: non-empty-string, narrowed: numeric-string, twoFluent: numeric-string, impossible: mixed, ruleObject: non-empty-string}', $validated);
 }
 
 /**
@@ -290,10 +295,17 @@ function ruleSetFromUnreadableFluentRulesInLists(array $data, FluentRuleContract
         'variable' => ['required', $rule],
         'children' => ['required', FluentRule::array()->children(['a' => FluentRule::string()])],
         'each' => ['required', FluentRule::array()->each(['a' => FluentRule::string()])],
+        'secondNested' => ['required', FluentRule::field(), FluentRule::array()->each(['a' => FluentRule::string()])],
+        'firstNested' => ['required', FluentRule::array()->each(['a' => FluentRule::string()])->required(), FluentRule::field()],
+        'addedEach' => ['required', FluentRule::array()->addEachRule('a', FluentRule::string())],
+        'mergedEach' => ['required', FluentRule::array()->mergeEachRules(['a' => FluentRule::string()])],
+        'mergedChildren' => ['required', 'array', FluentRule::field()->mergeChildRules(['a' => FluentRule::string()])],
+        'fieldChildren' => ['required', 'array', FluentRule::field()->children(['a' => FluentRule::string()])],
+        'fieldAddedChild' => ['required', 'array', FluentRule::field()->addChildRule('a', FluentRule::string())],
         'plainArray' => ['required', FluentRule::array()],
     ])->validate($data);
 
-    assertType('array{excludeIf?: mixed, exclude?: mixed, variable?: mixed, children?: array<mixed>, each?: array<mixed>, plainArray: array<mixed>}', $validated);
+    assertType('array{excludeIf?: mixed, exclude?: mixed, variable?: mixed, children?: array<mixed>, each?: array<mixed>, secondNested?: array<mixed>, firstNested?: array<mixed>, addedEach?: array<mixed>, mergedEach?: array<mixed>, mergedChildren?: mixed, fieldChildren?: mixed, fieldAddedChild?: mixed, plainArray: array<mixed>}', $validated);
 }
 
 /**
