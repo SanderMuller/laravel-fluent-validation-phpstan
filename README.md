@@ -20,7 +20,7 @@ PHPStan rules that flag misuse of [`sandermuller/laravel-fluent-validation`](htt
 |---|---|
 | `^0.1` | `^1.19` |
 | `^0.4` | `^1.19`, and `^1.36` for the [`RuleSet::from()` validated shape](#rulesetfrom-validated-shape) |
-| `^0.6` to `^0.8` | as `^0.4`, and `^1.62` for the [`safe()` shape](#safe-on-fluent-formrequests) |
+| `^0.6` to `^0.8`, `^1.0` | as `^0.4`, and `^1.62` for the [`safe()` shape](#safe-on-fluent-formrequests) |
 
 ## Installation
 
